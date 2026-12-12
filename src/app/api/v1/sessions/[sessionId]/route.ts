@@ -21,9 +21,11 @@ export async function GET(
 
   if (data && typeof data === "object" && "question" in data && data.question) {
     const q = data.question as { id?: string; type?: string | null; options?: Array<{ id: string; text: string }> | null };
+    const turnIdx =
+      "currentIndex" in data && typeof data.currentIndex === "number" ? data.currentIndex : 0;
     return NextResponse.json({
       ...data,
-      question: shuffleQuestionOptions(q, `${sessionId}:${q.id ?? ""}`),
+      question: shuffleQuestionOptions(q, `${sessionId}:${turnIdx}:${q.id ?? ""}`),
     });
   }
 

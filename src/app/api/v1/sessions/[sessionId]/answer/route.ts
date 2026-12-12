@@ -40,9 +40,11 @@ export async function POST(
 
   if (data && typeof data === "object" && "nextQuestion" in data && data.nextQuestion) {
     const nq = data.nextQuestion as { id?: string; type?: string | null; options?: Array<{ id: string; text: string }> | null };
+    const turnIdx =
+      "currentIndex" in data && typeof data.currentIndex === "number" ? data.currentIndex : 0;
     return NextResponse.json({
       ...data,
-      nextQuestion: shuffleQuestionOptions(nq, `${sessionId}:${nq.id ?? ""}`),
+      nextQuestion: shuffleQuestionOptions(nq, `${sessionId}:${turnIdx}:${nq.id ?? ""}`),
     });
   }
 

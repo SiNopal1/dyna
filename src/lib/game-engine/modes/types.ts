@@ -32,9 +32,9 @@ export const SINGLE_PLAYER_MODES: ReadonlyArray<GameModeMeta<SinglePlayerModeKey
   {
     key: "ENDLESS",
     name: "Endless Mode",
-    tagline: "Unlimited questions, exit anytime",
+    tagline: "Infinite scroll feed, exit anytime",
     description:
-      "Questions loop indefinitely with fresh shuffles. Stop whenever you want to claim your score and XP.",
+      "Questions repeat infinitely with fresh shuffles. Answer and scroll down to move to the next question, and stop anytime to claim your score and XP.",
     badge: "Endless",
   },
   {
