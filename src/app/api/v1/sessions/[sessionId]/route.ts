@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { shuffleQuestionOptions } from "@/lib/game-engine/shuffleOptions";
 
 export async function GET(
   request: NextRequest,
@@ -17,5 +18,14 @@ export async function GET(
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
+
+  if (data && typeof data === "object" && "question" in data && data.question) {
+    const q = data.question as { id?: string; type?: string | null; options?: Array<{ id: string; text: string }> | null };
+    return NextResponse.json({
+      ...data,
+      question: shuffleQuestionOptions(q, `${sessionId}:${q.id ?? ""}`),
+    });
+  }
+
   return NextResponse.json(data);
 }
