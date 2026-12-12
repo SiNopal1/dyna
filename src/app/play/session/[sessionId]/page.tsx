@@ -21,7 +21,7 @@ import {
   SINGLE_PLAYER_MODES,
   type EndlessModeState,
   type SinglePlayerModeKey,
-  type TycoonUpgradeKey,
+  type TycoonActionPayload,
 } from "@/lib/game-engine/modes";
 import { QuestionCard, type SanitizedQuestion } from "@/components/gameplay/QuestionCard";
 import { EndlessScrollFeed, type EndlessSlide } from "@/components/gameplay/EndlessScrollFeed";
@@ -465,17 +465,17 @@ export default function SinglePlayerSessionPage() {
     setSuperpowerState(json.superpowerState);
   }
 
-  async function handleBuyTycoonUpgrade(upgradeKey: TycoonUpgradeKey) {
+  async function handleTycoonAction(payload: TycoonActionPayload) {
     setError(null);
     const guestToken = getOrCreateGuestToken();
     const res = await fetch(`/api/v1/sessions/${sessionId}/mode-action`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "buy_upgrade", upgradeKey, guestToken }),
+      body: JSON.stringify({ ...payload, guestToken }),
     });
     const json = await res.json();
     if (!res.ok) {
-      setError(json.error || "Could not purchase upgrade");
+      setError(json.error || "Could not perform Tycoon action");
       return;
     }
     if (json.modeState !== undefined) setModeState(json.modeState);
@@ -702,14 +702,24 @@ export default function SinglePlayerSessionPage() {
           )}
 
           {isSpecialMode ? (
-            <div className="my-auto grid w-full shrink-0 grid-cols-1 gap-2.5 pb-4 sm:gap-3 sm:pb-0 lg:grid-cols-[minmax(250px,310px)_minmax(0,1fr)] lg:items-center">
+            <div
+              className={`my-auto grid w-full shrink-0 grid-cols-1 gap-2.5 pb-4 sm:gap-3 sm:pb-0 ${
+                gameMode === "KNOWLEDGE_TYCOON"
+                  ? "lg:grid-cols-[minmax(300px,360px)_minmax(0,1fr)] lg:items-start"
+                  : "lg:grid-cols-[minmax(250px,310px)_minmax(0,1fr)] lg:items-center"
+              }`}
+            >
               <aside className="flex min-w-0 flex-col gap-2.5 sm:gap-3">
                 <SinglePlayerModeHud
                   gameMode={gameMode}
                   modeState={modeState}
-                  disabled={Boolean(feedback)}
+                  disabled={
+                    gameMode === "KNOWLEDGE_TYCOON"
+                      ? Boolean(feedback?.completed) || submitting
+                      : Boolean(feedback)
+                  }
                   compact
-                  onBuyUpgrade={handleBuyTycoonUpgrade}
+                  onTycoonAction={handleTycoonAction}
                 />
                 <div className="hidden lg:block">
                   <SuperpowerBar

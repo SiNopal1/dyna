@@ -1,38 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  Anchor,
-  ChevronDown,
-  ChevronUp,
-  Coins,
-  Cpu,
-  Droplets,
-  Heart,
-  Shield,
-  ShieldAlert,
-  Sparkles,
-  Swords,
-  TrendingUp,
-} from "lucide-react";
-import {
-  getTycoonUpgradeCost,
-  TYCOON_UPGRADES,
-  type BossRaidState,
-  type KnowledgeTycoonState,
-  type SaveTheShipState,
-  type SinglePlayerModeKey,
-  type TycoonUpgradeKey,
+import { Anchor, Droplets, Heart, ShieldAlert, Swords } from "lucide-react";
+import type {
+  BossRaidState,
+  KnowledgeTycoonState,
+  SaveTheShipState,
+  SinglePlayerModeKey,
+  TycoonActionPayload,
 } from "@/lib/game-engine/modes";
+import { KnowledgeTycoonHud } from "@/components/gameplay/KnowledgeTycoonHud";
 import { Badge, Card } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
 
 interface SinglePlayerModeHudProps {
   gameMode: SinglePlayerModeKey;
   modeState: unknown;
   disabled?: boolean;
   compact?: boolean;
-  onBuyUpgrade?: (upgradeKey: TycoonUpgradeKey) => Promise<void>;
+  onTycoonAction?: (payload: TycoonActionPayload) => Promise<void>;
 }
 
 export function SinglePlayerModeHud({
@@ -40,7 +25,7 @@ export function SinglePlayerModeHud({
   modeState,
   disabled = false,
   compact = false,
-  onBuyUpgrade,
+  onTycoonAction,
 }: SinglePlayerModeHudProps) {
   if (gameMode === "CLASSIC" || !modeState || typeof modeState !== "object") {
     return null;
@@ -60,7 +45,7 @@ export function SinglePlayerModeHud({
         state={modeState as KnowledgeTycoonState}
         disabled={disabled}
         compact={compact}
-        onBuyUpgrade={onBuyUpgrade}
+        onAction={onTycoonAction}
       />
     );
   }
@@ -223,155 +208,6 @@ function SaveTheShipHud({
       {state.lastEvent && (
         <p className={`${compact ? "mt-1.5" : "mt-2.5"} break-words text-xs font-medium text-ink-secondary`}>
           {state.lastEvent.message}
-        </p>
-      )}
-    </Card>
-  );
-}
-
-function KnowledgeTycoonHud({
-  state,
-  disabled,
-  compact,
-  onBuyUpgrade,
-}: {
-  state: KnowledgeTycoonState;
-  disabled: boolean;
-  compact: boolean;
-  onBuyUpgrade?: (upgradeKey: TycoonUpgradeKey) => Promise<void>;
-}) {
-  const [buying, setBuying] = useState<TycoonUpgradeKey | null>(null);
-  const [shopOpen, setShopOpen] = useState(false);
-  const progressPct = Math.min(
-    100,
-    Math.round((state.netWorth / Math.max(1, state.targetCoins)) * 100),
-  );
-
-  async function handleBuy(key: TycoonUpgradeKey) {
-    if (!onBuyUpgrade || buying || disabled) return;
-    setBuying(key);
-    try {
-      await onBuyUpgrade(key);
-    } finally {
-      setBuying(null);
-    }
-  }
-
-  const multCost = getTycoonUpgradeCost(state, "COIN_MULTIPLIER");
-  const minerCost = getTycoonUpgradeCost(state, "AUTO_MINER");
-  const shieldCost = getTycoonUpgradeCost(state, "STREAK_SHIELD");
-
-  return (
-    <Card className={`min-w-0 border-[#5c4820]/60 bg-surface/95 ${compact ? "p-2.5 sm:p-3" : ""}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <Coins className="h-4.5 w-4.5 shrink-0 text-[#f59e0b]" aria-hidden="true" />
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="font-mono text-sm font-bold text-ink tabular-nums">
-                {state.coins} Coins
-              </span>
-              <Badge tone="amber">
-                {state.netWorth} / {state.targetCoins}
-              </Badge>
-            </div>
-            <p className="break-words text-[11px] text-ink-muted">
-              {(1 + state.upgrades.coinMultiplierLevel * 0.5).toFixed(1)}× · +
-              {state.upgrades.autoMinerLevel * 25}/5s · {state.upgrades.streakShields}/3 Shields
-            </p>
-          </div>
-        </div>
-
-        {compact && (
-          <button
-            type="button"
-            onClick={() => setShopOpen((prev) => !prev)}
-            aria-expanded={shopOpen}
-            className="inline-flex min-h-11 items-center gap-1 rounded border border-line-strong bg-subtle px-3 text-xs font-semibold text-ink transition-colors hover:border-[#f59e0b] active:scale-[0.98] lg:hidden"
-          >
-            Shop
-            {shopOpen ? (
-              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-          </button>
-        )}
-      </div>
-
-      <div className={`${compact ? "mt-2" : "mt-3"} h-2 w-full overflow-hidden rounded-full bg-subtle`}>
-        <div
-          className="h-full rounded-full bg-[#f59e0b] transition-all duration-300"
-          style={{ width: `${progressPct}%` }}
-        />
-      </div>
-
-      <div
-        className={`${
-          compact
-            ? `${shopOpen ? "mt-2 grid" : "hidden"} grid-cols-1 gap-1.5 sm:grid-cols-3 lg:mt-2 lg:grid lg:grid-cols-1`
-            : "mt-3 grid gap-2 sm:grid-cols-3"
-        }`}
-      >
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={disabled || buying !== null || multCost === null || state.coins < multCost}
-          onClick={() => handleBuy("COIN_MULTIPLIER")}
-          className={`justify-between text-xs ${compact ? "min-h-11 px-2.5 py-1.5 lg:min-h-9" : ""}`}
-        >
-          <span className="flex min-w-0 items-center gap-1.5">
-            <TrendingUp className="h-3.5 w-3.5 shrink-0 text-[#f59e0b]" aria-hidden="true" />
-            <span className="truncate">
-              {TYCOON_UPGRADES.COIN_MULTIPLIER.name} Lv.{state.upgrades.coinMultiplierLevel}
-            </span>
-          </span>
-          <span className="shrink-0 font-mono font-bold">
-            {multCost === null ? "MAX" : `${multCost}c`}
-          </span>
-        </Button>
-
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={disabled || buying !== null || minerCost === null || state.coins < minerCost}
-          onClick={() => handleBuy("AUTO_MINER")}
-          className={`justify-between text-xs ${compact ? "min-h-11 px-2.5 py-1.5 lg:min-h-9" : ""}`}
-        >
-          <span className="flex min-w-0 items-center gap-1.5">
-            <Cpu className="h-3.5 w-3.5 shrink-0 text-[#38bdf8]" aria-hidden="true" />
-            <span className="truncate">
-              {TYCOON_UPGRADES.AUTO_MINER.name} Lv.{state.upgrades.autoMinerLevel}
-            </span>
-          </span>
-          <span className="shrink-0 font-mono font-bold">
-            {minerCost === null ? "MAX" : `${minerCost}c`}
-          </span>
-        </Button>
-
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={disabled || buying !== null || shieldCost === null || state.coins < shieldCost}
-          onClick={() => handleBuy("STREAK_SHIELD")}
-          className={`justify-between text-xs ${compact ? "min-h-11 px-2.5 py-1.5 lg:min-h-9" : ""}`}
-        >
-          <span className="flex min-w-0 items-center gap-1.5">
-            <Shield className="h-3.5 w-3.5 shrink-0 text-[#4ade80]" aria-hidden="true" />
-            <span className="truncate">
-              {TYCOON_UPGRADES.STREAK_SHIELD.name} ({state.upgrades.streakShields}/3)
-            </span>
-          </span>
-          <span className="shrink-0 font-mono font-bold">
-            {shieldCost === null ? "MAX" : `${shieldCost}c`}
-          </span>
-        </Button>
-      </div>
-
-      {state.lastEvent && (
-        <p className={`${compact ? "mt-1.5" : "mt-2.5"} flex items-start gap-1.5 break-words text-xs font-medium text-ink-secondary`}>
-          <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#f59e0b]" aria-hidden="true" />
-          <span>{state.lastEvent.message}</span>
         </p>
       )}
     </Card>

@@ -56,9 +56,9 @@ export const SINGLE_PLAYER_MODES: ReadonlyArray<GameModeMeta<SinglePlayerModeKey
   {
     key: "KNOWLEDGE_TYCOON",
     name: "Knowledge Tycoon",
-    tagline: "Invest & compound coins",
+    tagline: "Build assets, ride markets & beat Rival AI",
     description:
-      "Earn Dyna Coins from answers and spend them in the live shop on multipliers, auto-miners, and streak shields.",
+      "Invest Dyna Coins into 6 synergistic assets, react to live market cycles, complete contracts, make boardroom deals, and out-value your Rival AI to IPO.",
     badge: "Economy",
   },
 ];
@@ -128,22 +128,109 @@ export interface SaveTheShipState {
   outcome: ModeOutcome;
 }
 
-export type TycoonUpgradeKey = "COIN_MULTIPLIER" | "AUTO_MINER" | "STREAK_SHIELD";
+export type TycoonAssetKey =
+  | "RESEARCH_LAB"
+  | "DATA_CENTER"
+  | "VENTURE_FUND"
+  | "MEDIA_AGENCY"
+  | "RISK_DESK"
+  | "SYNERGY_HUB";
+
+export type TycoonMarketPhase = "BULL" | "BEAR" | "HYPE" | "AUDIT" | "GRANT";
+
+export type TycoonRivalProfile = "STEADY_CORP" | "BLITZ_VENTURES" | "APEX_SYNDICATE";
+
+export type TycoonSynergyKey = "COMPOUND_ENGINE" | "VIRAL_UNICORN" | "CRISIS_PROFITEER";
+
+export type TycoonTier = "GARAGE" | "SEED" | "SERIES_A" | "SERIES_B" | "UNICORN";
+
+export type TycoonActionPayload =
+  | { action: "buy_asset"; assetKey: TycoonAssetKey }
+  | { action: "resolve_event"; choiceId: string }
+  | { action: "select_contract"; contractId: string }
+  | { action: "market_disrupt" };
+
+export interface TycoonContract {
+  id: string;
+  type: "SPEED_STREAK" | "HARD_SOLVE" | "CLEAN_STREAK" | "NO_SPEND";
+  title: string;
+  description: string;
+  progress: number;
+  target: number;
+  rewardCoins: number;
+  rewardAsset?: TycoonAssetKey | null;
+  rewardLabel: string;
+}
+
+export interface TycoonBoardroomChoice {
+  id: string;
+  label: string;
+  detail: string;
+  cost?: number;
+  tone: "brand" | "amber" | "emerald" | "neutral";
+}
+
+export interface TycoonBoardroomEvent {
+  id: string;
+  key: "ANGEL_PITCH" | "ALL_IN_RD" | "HOSTILE_MERGER" | "MARKET_INSIDER";
+  title: string;
+  description: string;
+  choices: TycoonBoardroomChoice[];
+}
+
+export interface TycoonBreakdown {
+  answerCoins: number;
+  dividendCoins: number;
+  interestCoins: number;
+  contractBonus: number;
+  eventDelta: number;
+  penaltyOrTax: number;
+  totalDelta: number;
+  activeSynergies: TycoonSynergyKey[];
+  isIpoSprint: boolean;
+}
 
 export interface KnowledgeTycoonState {
+  version: 2;
+  seed: number;
   coins: number;
+  investedValue: number;
   netWorth: number;
   targetCoins: number;
-  upgrades: {
-    coinMultiplierLevel: number;
-    autoMinerLevel: number;
-    streakShields: number;
+  turnCount: number;
+  totalQuestions: number;
+  tier: TycoonTier;
+  assets: Record<TycoonAssetKey, number>;
+  activeSynergies: TycoonSynergyKey[];
+  market: {
+    phase: TycoonMarketPhase;
+    turnsLeft: number;
+    nextPhase: TycoonMarketPhase;
+    grantDiscountUsed: boolean;
   };
-  lastTickAt: string;
+  rival: {
+    profile: TycoonRivalProfile;
+    name: string;
+    netWorth: number;
+    lastDelta: number;
+    disruptCooldown: number;
+  };
+  activeContract: TycoonContract | null;
+  contractOffers: TycoonContract[];
+  pendingEvent: TycoonBoardroomEvent | null;
+  effects: {
+    angelCutTurns: number;
+    rdBetActive: boolean;
+    riskShieldReady: boolean;
+    riskShieldCooldown: number;
+    equityBonusPct: number;
+    insiderRevealed: boolean;
+    spentThisTurn: boolean;
+  };
+  lastBreakdown: TycoonBreakdown | null;
   lastEvent: {
-    type: "EARNED" | "SHIELDED" | "PENALTY" | "UPGRADE";
+    type: "EARNED" | "SHIELDED" | "PENALTY" | "ASSET" | "EVENT" | "CONTRACT" | "DISRUPT";
     coinsDelta: number;
-    passiveEarned: number;
     message: string;
   } | null;
   outcome: ModeOutcome;
