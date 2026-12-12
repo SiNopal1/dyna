@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import {
   Anchor,
+  ChevronDown,
+  ChevronUp,
   Coins,
   Cpu,
   Droplets,
@@ -70,19 +72,19 @@ function BossRaidHud({ state, compact }: { state: BossRaidState; compact: boolea
   const hpPct = Math.max(0, Math.min(100, Math.round((state.bossHp / Math.max(1, state.maxBossHp)) * 100)));
 
   return (
-    <Card className={`border-[#7f1d1d]/60 bg-surface/95 ${compact ? "p-3 sm:p-3" : ""}`}>
+    <Card className={`min-w-0 border-[#7f1d1d]/60 bg-surface/95 ${compact ? "p-2.5 sm:p-3" : ""}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <div
-            className={`flex items-center justify-center rounded-lg border border-[#7f1d1d] bg-[#2b1215] text-[#fca5a5] ${
+            className={`flex shrink-0 items-center justify-center rounded-lg border border-[#7f1d1d] bg-[#2b1215] text-[#fca5a5] ${
               compact ? "h-8 w-8" : "h-9 w-9"
             }`}
           >
             <Swords className="h-4 w-4" aria-hidden="true" />
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <p className="font-display text-sm font-bold text-ink">{state.bossName}</p>
+              <p className="truncate font-display text-sm font-bold text-ink">{state.bossName}</p>
               {state.shieldActive && (
                 <Badge tone="amber">
                   <ShieldAlert className="h-3 w-3" aria-hidden="true" />
@@ -122,7 +124,7 @@ function BossRaidHud({ state, compact }: { state: BossRaidState; compact: boolea
       </div>
 
       {state.lastEvent && (
-        <p className={`${compact ? "mt-2 line-clamp-2" : "mt-2.5"} text-xs font-medium text-ink-secondary`}>
+        <p className={`${compact ? "mt-1.5 line-clamp-2" : "mt-2.5"} break-words text-xs font-medium text-ink-secondary`}>
           {state.lastEvent.message}
         </p>
       )}
@@ -163,12 +165,12 @@ function SaveTheShipHud({
   );
 
   return (
-    <Card className={`border-brand/40 bg-surface/95 ${compact ? "p-3 sm:p-3" : ""}`}>
+    <Card className={`min-w-0 border-brand/40 bg-surface/95 ${compact ? "p-2.5 sm:p-3" : ""}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Anchor className="h-4.5 w-4.5 text-brand dark:text-[#93bce8]" aria-hidden="true" />
-          <span className="font-display text-sm font-bold text-ink">Save the Ship</span>
-          <Badge tone="blue">
+        <div className="flex min-w-0 items-center gap-2">
+          <Anchor className="h-4 w-4 shrink-0 text-brand dark:text-[#93bce8]" aria-hidden="true" />
+          <span className="truncate font-display text-sm font-bold text-ink">Save the Ship</span>
+          <Badge tone="blue" className="shrink-0">
             {state.distanceTraveled}/{state.targetDistance} ({voyagePct}%)
           </Badge>
         </div>
@@ -177,7 +179,7 @@ function SaveTheShipHud({
         </span>
       </div>
 
-      <div className={compact ? "mt-2 space-y-2" : "mt-3 grid gap-3 sm:grid-cols-2"}>
+      <div className={compact ? "mt-2 grid grid-cols-2 gap-2.5 lg:grid-cols-1 lg:gap-2" : "mt-3 grid gap-3 sm:grid-cols-2"}>
         <div>
           <div className="flex items-center justify-between text-xs font-semibold">
             <span className="text-ink-secondary">Hull Integrity</span>
@@ -219,7 +221,7 @@ function SaveTheShipHud({
       </div>
 
       {state.lastEvent && (
-        <p className={`${compact ? "mt-2 line-clamp-2" : "mt-2.5"} text-xs font-medium text-ink-secondary`}>
+        <p className={`${compact ? "mt-1.5 line-clamp-2" : "mt-2.5"} break-words text-xs font-medium text-ink-secondary`}>
           {state.lastEvent.message}
         </p>
       )}
@@ -239,6 +241,7 @@ function KnowledgeTycoonHud({
   onBuyUpgrade?: (upgradeKey: TycoonUpgradeKey) => Promise<void>;
 }) {
   const [buying, setBuying] = useState<TycoonUpgradeKey | null>(null);
+  const [shopOpen, setShopOpen] = useState(false);
   const progressPct = Math.min(
     100,
     Math.round((state.netWorth / Math.max(1, state.targetCoins)) * 100),
@@ -259,11 +262,11 @@ function KnowledgeTycoonHud({
   const shieldCost = getTycoonUpgradeCost(state, "STREAK_SHIELD");
 
   return (
-    <Card className={`border-[#5c4820]/60 bg-surface/95 ${compact ? "p-3 sm:p-3" : ""}`}>
+    <Card className={`min-w-0 border-[#5c4820]/60 bg-surface/95 ${compact ? "p-2.5 sm:p-3" : ""}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Coins className="h-4.5 w-4.5 text-[#f59e0b]" aria-hidden="true" />
-          <div>
+        <div className="flex min-w-0 items-center gap-2">
+          <Coins className="h-4.5 w-4.5 shrink-0 text-[#f59e0b]" aria-hidden="true" />
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="font-mono text-sm font-bold text-ink tabular-nums">
                 {state.coins} Coins
@@ -272,12 +275,28 @@ function KnowledgeTycoonHud({
                 {state.netWorth} / {state.targetCoins}
               </Badge>
             </div>
-            <p className="text-[11px] text-ink-muted">
+            <p className="truncate text-[11px] text-ink-muted">
               {(1 + state.upgrades.coinMultiplierLevel * 0.5).toFixed(1)}× · +
               {state.upgrades.autoMinerLevel * 25}/5s · {state.upgrades.streakShields}/3 Shields
             </p>
           </div>
         </div>
+
+        {compact && (
+          <button
+            type="button"
+            onClick={() => setShopOpen((prev) => !prev)}
+            aria-expanded={shopOpen}
+            className="inline-flex min-h-11 items-center gap-1 rounded border border-line-strong bg-subtle px-3 text-xs font-semibold text-ink transition-colors hover:border-[#f59e0b] active:scale-[0.98] lg:hidden"
+          >
+            Shop
+            {shopOpen ? (
+              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+          </button>
+        )}
       </div>
 
       <div className={`${compact ? "mt-2" : "mt-3"} h-2 w-full overflow-hidden rounded-full bg-subtle`}>
@@ -287,19 +306,27 @@ function KnowledgeTycoonHud({
         />
       </div>
 
-      <div className={`${compact ? "mt-2 grid grid-cols-1 gap-1.5" : "mt-3 grid gap-2 sm:grid-cols-3"}`}>
+      <div
+        className={`${
+          compact
+            ? `${shopOpen ? "mt-2 grid" : "hidden"} grid-cols-1 gap-1.5 sm:grid-cols-3 lg:mt-2 lg:grid lg:grid-cols-1`
+            : "mt-3 grid gap-2 sm:grid-cols-3"
+        }`}
+      >
         <Button
           size="sm"
           variant="outline"
           disabled={disabled || buying !== null || multCost === null || state.coins < multCost}
           onClick={() => handleBuy("COIN_MULTIPLIER")}
-          className={`justify-between text-xs ${compact ? "min-h-8 px-2.5 py-1" : ""}`}
+          className={`justify-between text-xs ${compact ? "min-h-11 px-2.5 py-1.5 lg:min-h-9" : ""}`}
         >
-          <span className="flex items-center gap-1.5">
-            <TrendingUp className="h-3.5 w-3.5 text-[#f59e0b]" aria-hidden="true" />
-            {TYCOON_UPGRADES.COIN_MULTIPLIER.name} Lv.{state.upgrades.coinMultiplierLevel}
+          <span className="flex min-w-0 items-center gap-1.5">
+            <TrendingUp className="h-3.5 w-3.5 shrink-0 text-[#f59e0b]" aria-hidden="true" />
+            <span className="truncate">
+              {TYCOON_UPGRADES.COIN_MULTIPLIER.name} Lv.{state.upgrades.coinMultiplierLevel}
+            </span>
           </span>
-          <span className="font-mono font-bold">
+          <span className="shrink-0 font-mono font-bold">
             {multCost === null ? "MAX" : `${multCost}c`}
           </span>
         </Button>
@@ -309,13 +336,15 @@ function KnowledgeTycoonHud({
           variant="outline"
           disabled={disabled || buying !== null || minerCost === null || state.coins < minerCost}
           onClick={() => handleBuy("AUTO_MINER")}
-          className={`justify-between text-xs ${compact ? "min-h-8 px-2.5 py-1" : ""}`}
+          className={`justify-between text-xs ${compact ? "min-h-11 px-2.5 py-1.5 lg:min-h-9" : ""}`}
         >
-          <span className="flex items-center gap-1.5">
-            <Cpu className="h-3.5 w-3.5 text-[#38bdf8]" aria-hidden="true" />
-            {TYCOON_UPGRADES.AUTO_MINER.name} Lv.{state.upgrades.autoMinerLevel}
+          <span className="flex min-w-0 items-center gap-1.5">
+            <Cpu className="h-3.5 w-3.5 shrink-0 text-[#38bdf8]" aria-hidden="true" />
+            <span className="truncate">
+              {TYCOON_UPGRADES.AUTO_MINER.name} Lv.{state.upgrades.autoMinerLevel}
+            </span>
           </span>
-          <span className="font-mono font-bold">
+          <span className="shrink-0 font-mono font-bold">
             {minerCost === null ? "MAX" : `${minerCost}c`}
           </span>
         </Button>
@@ -325,20 +354,22 @@ function KnowledgeTycoonHud({
           variant="outline"
           disabled={disabled || buying !== null || shieldCost === null || state.coins < shieldCost}
           onClick={() => handleBuy("STREAK_SHIELD")}
-          className={`justify-between text-xs ${compact ? "min-h-8 px-2.5 py-1" : ""}`}
+          className={`justify-between text-xs ${compact ? "min-h-11 px-2.5 py-1.5 lg:min-h-9" : ""}`}
         >
-          <span className="flex items-center gap-1.5">
-            <Shield className="h-3.5 w-3.5 text-[#4ade80]" aria-hidden="true" />
-            {TYCOON_UPGRADES.STREAK_SHIELD.name} ({state.upgrades.streakShields}/3)
+          <span className="flex min-w-0 items-center gap-1.5">
+            <Shield className="h-3.5 w-3.5 shrink-0 text-[#4ade80]" aria-hidden="true" />
+            <span className="truncate">
+              {TYCOON_UPGRADES.STREAK_SHIELD.name} ({state.upgrades.streakShields}/3)
+            </span>
           </span>
-          <span className="font-mono font-bold">
+          <span className="shrink-0 font-mono font-bold">
             {shieldCost === null ? "MAX" : `${shieldCost}c`}
           </span>
         </Button>
       </div>
 
       {state.lastEvent && (
-        <p className={`${compact ? "mt-2 line-clamp-2" : "mt-2.5"} flex items-center gap-1.5 text-xs font-medium text-ink-secondary`}>
+        <p className={`${compact ? "mt-1.5 line-clamp-2" : "mt-2.5"} flex items-center gap-1.5 break-words text-xs font-medium text-ink-secondary`}>
           <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#f59e0b]" aria-hidden="true" />
           {state.lastEvent.message}
         </p>

@@ -54,18 +54,18 @@ export function PvpModePanels({
     const myScore = me?.score ?? 1000;
 
     return (
-      <Card className="border-[#5c4820] bg-surface shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
+      <Card className="min-w-0 border-[#5c4820] bg-surface p-3.5 shadow-sm sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="min-w-0">
             <Badge tone="amber">
               <Coins className="h-3.5 w-3.5" aria-hidden="true" />
               Round {currentIndex + 1}/{totalQuestions} · Place Your Wager
             </Badge>
-            <h2 className="mt-2 font-display text-xl font-bold text-ink">
+            <h2 className="mt-2 font-display text-[clamp(1rem,2.4vw,1.25rem)] font-bold text-ink">
               How confident are you on the next question?
             </h2>
             {hs.roundPreview && (
-              <p className="mt-1 text-sm text-ink-secondary">
+              <p className="mt-1 text-xs text-ink-secondary sm:text-sm">
                 Preview:{" "}
                 <strong className="text-ink">
                   {hs.roundPreview.difficulty || "STANDARD"}
@@ -77,13 +77,13 @@ export function PvpModePanels({
               </p>
             )}
           </div>
-          <div className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-subtle px-3 py-1.5 font-mono text-sm font-bold text-ink tabular-nums">
+          <div className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-subtle px-3 py-1.5 font-mono text-sm font-bold text-ink tabular-nums">
             <Timer className="h-4 w-4 text-signal" aria-hidden="true" />
             {secondsLeft}s
           </div>
         </div>
 
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
+        <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
           {HIGH_STAKES_WAGERS.map((rawWager) => {
             const effective = clampHighStakesWager(rawWager, myScore);
             const selected = myBet === effective && myBet !== undefined;
@@ -94,11 +94,11 @@ export function PvpModePanels({
                 variant={selected ? "primary" : "outline"}
                 disabled={myBet !== undefined || effective <= 0}
                 onClick={() => onPlaceBet(rawWager)}
-                className="flex-col py-3"
+                className="min-h-14 min-w-0 flex-col px-2 py-2.5 active:scale-[0.98] sm:px-4 sm:py-3"
               >
-                <span className="font-mono text-lg font-bold">{effective} pts</span>
-                <span className="text-[11px] font-normal opacity-80">
-                  {rawWager === 100 ? "Safe" : rawWager === 250 ? "Bold" : "All-In Energy"}
+                <span className="font-mono text-base font-bold sm:text-lg">{effective} pts</span>
+                <span className="text-[10px] font-normal opacity-80 sm:text-[11px]">
+                  {rawWager === 100 ? "Safe" : rawWager === 250 ? "Bold" : "All-In"}
                 </span>
               </Button>
             );
@@ -131,14 +131,14 @@ export function PvpModePanels({
     const myPick = participantId ? pickedBy[participantId] : undefined;
 
     return (
-      <Card className="border-[#5c4820] bg-surface shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
+      <Card className="min-w-0 border-[#5c4820] bg-surface p-3.5 shadow-sm sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="min-w-0">
             <Badge tone="amber">
               <Gem className="h-3.5 w-3.5" aria-hidden="true" />
               Gold Heist Bonus Phase
             </Badge>
-            <h2 className="mt-2 font-display text-xl font-bold text-ink">
+            <h2 className="mt-2 font-display text-[clamp(1rem,2.4vw,1.25rem)] font-bold text-ink">
               {amEligible
                 ? myPick
                   ? "Chest Opened!"
@@ -146,13 +146,13 @@ export function PvpModePanels({
                 : "Rival is picking a Mystery Chest..."}
             </h2>
           </div>
-          <div className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-subtle px-3 py-1.5 font-mono text-sm font-bold text-ink tabular-nums">
+          <div className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-subtle px-3 py-1.5 font-mono text-sm font-bold text-ink tabular-nums">
             <Timer className="h-4 w-4 text-signal" aria-hidden="true" />
             {secondsLeft}s
           </div>
         </div>
 
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
+        <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
           {[0, 1, 2].map((idx) => {
             const pickedThis = myPick?.chestIndex === idx;
             const meta = pickedThis ? GOLD_HEIST_CHEST_LABELS[myPick.chestType] : null;
@@ -162,7 +162,7 @@ export function PvpModePanels({
                 type="button"
                 disabled={!amEligible || Boolean(myPick)}
                 onClick={() => onPickChest(idx)}
-                className={`flex min-h-28 flex-col items-center justify-center rounded-xl border p-4 text-center transition-all ${
+                className={`flex min-h-20 min-w-0 flex-col items-center justify-center rounded-xl border p-2.5 text-center transition-all active:scale-[0.98] sm:min-h-28 sm:p-4 ${
                   pickedThis
                     ? "border-brand bg-brand-soft text-ink ring-1 ring-brand"
                     : amEligible && !myPick
@@ -171,16 +171,16 @@ export function PvpModePanels({
                 }`}
               >
                 <PackageOpen
-                  className={`h-7 w-7 ${
+                  className={`h-6 w-6 sm:h-7 sm:w-7 ${
                     pickedThis ? "text-[#f59e0b]" : "text-ink-secondary"
                   }`}
                   aria-hidden="true"
                 />
-                <span className="mt-2 font-display text-sm font-bold text-ink">
+                <span className="mt-1.5 font-display text-xs font-bold text-ink sm:mt-2 sm:text-sm">
                   {meta ? meta.title : `Chest #${idx + 1}`}
                 </span>
-                <span className="mt-0.5 text-xs text-ink-muted">
-                  {meta ? meta.subtitle : amEligible ? "Click to open" : "Locked"}
+                <span className="mt-0.5 line-clamp-2 text-[10px] text-ink-muted sm:text-xs">
+                  {meta ? meta.subtitle : amEligible ? "Tap to open" : "Locked"}
                 </span>
               </button>
             );

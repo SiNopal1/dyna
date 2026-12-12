@@ -111,7 +111,7 @@ export default function ResultsPage() {
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 space-y-6">
       <Card className="shadow-sm">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone="emerald">Session Complete</Badge>
               {data.gameMode && data.gameMode !== "CLASSIC" && modeMeta && (
@@ -120,7 +120,7 @@ export default function ResultsPage() {
               {modeOutcome === "WON" && <Badge tone="emerald">Victory (+25 Bonus XP)</Badge>}
               {modeOutcome === "LOST" && <Badge tone="red">Defeat</Badge>}
             </div>
-            <h1 className="mt-2.5 font-display text-2xl font-bold text-ink sm:text-3xl">
+            <h1 className="mt-2.5 break-words font-display text-2xl font-bold text-ink sm:text-3xl">
               {data.bankTitle}
             </h1>
             <p className="mt-1 text-sm text-ink-secondary">

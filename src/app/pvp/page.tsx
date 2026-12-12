@@ -290,17 +290,19 @@ function PvpHubContent() {
                           key={m.key}
                           type="button"
                           onClick={() => setGameMode(m.key)}
-                          className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left transition-colors ${
+                          className={`flex min-h-12 w-full min-w-0 items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors active:scale-[0.99] ${
                             active
                               ? "border-signal bg-signal-soft text-ink ring-1 ring-signal"
                               : "border-line-strong bg-surface text-ink-secondary hover:bg-subtle hover:text-ink"
                           }`}
                         >
-                          <div>
-                            <p className="font-display text-sm font-bold text-ink">{m.name}</p>
-                            <p className="text-xs text-ink-muted">{m.tagline}</p>
+                          <div className="min-w-0">
+                            <p className="truncate font-display text-sm font-bold text-ink">{m.name}</p>
+                            <p className="truncate text-xs text-ink-muted">{m.tagline}</p>
                           </div>
-                          <Badge tone={active ? "signal" : "slate"}>{m.badge}</Badge>
+                          <Badge tone={active ? "signal" : "slate"} className="shrink-0">
+                            {m.badge}
+                          </Badge>
                         </button>
                       );
                     })}
@@ -357,17 +359,19 @@ function PvpHubContent() {
                           key={m.key}
                           type="button"
                           onClick={() => setGameMode(m.key)}
-                          className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left transition-colors ${
+                          className={`flex min-h-12 w-full min-w-0 items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors active:scale-[0.99] ${
                             active
                               ? "border-signal bg-signal-soft text-ink ring-1 ring-signal"
                               : "border-line-strong bg-surface text-ink-secondary hover:bg-subtle hover:text-ink"
                           }`}
                         >
-                          <div>
-                            <p className="font-display text-sm font-bold text-ink">{m.name}</p>
-                            <p className="text-xs text-ink-muted">{m.tagline}</p>
+                          <div className="min-w-0">
+                            <p className="truncate font-display text-sm font-bold text-ink">{m.name}</p>
+                            <p className="truncate text-xs text-ink-muted">{m.tagline}</p>
                           </div>
-                          <Badge tone={active ? "signal" : "slate"}>{m.badge}</Badge>
+                          <Badge tone={active ? "signal" : "slate"} className="shrink-0">
+                            {m.badge}
+                          </Badge>
                         </button>
                       );
                     })}

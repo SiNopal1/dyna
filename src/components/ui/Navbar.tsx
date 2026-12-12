@@ -149,9 +149,10 @@ export function Navbar({ user }: { user: NavUser | null }) {
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded border border-line-strong bg-surface text-ink-secondary transition-colors duration-150 hover:bg-subtle hover:text-ink"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded border border-line-strong bg-surface px-2.5 text-xs font-semibold text-ink-secondary transition-colors duration-150 hover:bg-subtle hover:text-ink active:scale-[0.98]"
           >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            <span>{mobileOpen ? "Close" : "Menu"}</span>
           </button>
         </div>
       </div>

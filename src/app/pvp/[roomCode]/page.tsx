@@ -346,24 +346,24 @@ export default function PvpRoomPage() {
 
   if (isActiveMatch) {
     return (
-      <div className="fixed inset-0 z-40 flex h-dvh w-screen flex-col overflow-hidden bg-canvas">
+      <div className="fixed inset-0 z-40 flex h-dvh w-screen flex-col overflow-hidden bg-canvas pb-[env(safe-area-inset-bottom)]">
         <header className="shrink-0 border-b border-line bg-surface">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-3 py-2 sm:px-5">
-            <div className="flex min-w-0 items-center gap-2.5">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-1.5 sm:gap-3 sm:px-5 sm:py-2">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
               <button
                 type="button"
                 onClick={handleLeave}
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded border border-line-strong bg-subtle text-ink-secondary transition-colors hover:text-ink"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded border border-line-strong bg-subtle text-ink-secondary transition-colors hover:text-ink active:scale-[0.98]"
                 title="Leave PvP match"
                 aria-label="Leave PvP match"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
               </button>
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 sm:gap-2">
                   <p className="truncate text-xs font-medium text-ink-muted">{room.bankTitle}</p>
                   {pvpModeMeta && (
-                    <Badge tone="blue" className="shrink-0">
+                    <Badge tone="blue" className="hidden shrink-0 sm:inline-flex">
                       {pvpModeMeta.name}
                     </Badge>
                   )}
@@ -381,7 +381,7 @@ export default function PvpRoomPage() {
             </div>
 
             <span
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-xs font-bold tabular-nums sm:text-sm ${
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-xs font-bold tabular-nums sm:text-sm ${
                 secondsLeft <= 5
                   ? "border-[#b91c1c] bg-[#fef2f2] text-[#b91c1c] dark:border-[#991b1b] dark:bg-[#2d1215] dark:text-[#fca5a5]"
                   : "border-line bg-subtle text-ink"
@@ -405,7 +405,7 @@ export default function PvpRoomPage() {
           </div>
         </header>
 
-        <main className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-2.5 overflow-hidden px-3 py-2.5 sm:px-5 sm:py-3">
+        <main className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-2 sm:gap-2.5 sm:px-5 sm:py-3">
           {error && (
             <div
               role="alert"
@@ -425,14 +425,14 @@ export default function PvpRoomPage() {
             </div>
           )}
 
-          <div className="grid min-h-0 flex-1 grid-cols-1 gap-2.5 lg:grid-cols-[290px_1fr] lg:items-center">
-            <aside className="flex min-h-0 flex-col gap-2.5">
+          <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 sm:gap-2.5 lg:grid-cols-[minmax(240px,290px)_minmax(0,1fr)] lg:items-center">
+            <aside className="flex min-h-0 min-w-0 flex-col gap-2 sm:gap-2.5">
               <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">
                 {[me, opponent].map((p, idx) =>
                   p ? (
                     <div
                       key={p.id}
-                      className={`rounded-xl border p-3 ${
+                      className={`min-w-0 rounded-xl border p-2.5 sm:p-3 ${
                         p.id === participantId
                           ? "border-brand/40 bg-brand-soft/60"
                           : "border-line bg-surface"
@@ -509,7 +509,7 @@ export default function PvpRoomPage() {
               )}
             </aside>
 
-            <section className="flex min-h-0 flex-col justify-center gap-2.5">
+            <section className="flex min-h-0 min-w-0 flex-col justify-center gap-2 sm:gap-2.5">
               {(room.status === "BETTING" || room.status === "CHEST_PICK") && (
                 <PvpModePanels
                   gameMode={gameMode}
@@ -581,7 +581,7 @@ export default function PvpRoomPage() {
                             onClick={() => sendAction({ action: "advance", markReady: true })}
                             disabled={Boolean(me?.advanceReady)}
                             size="md"
-                            className="shrink-0"
+                            className="min-h-11 w-full shrink-0 sm:w-auto"
                           >
                             {me?.advanceReady ? "Waiting..." : "Next Question"}
                             <ArrowRight className="h-4 w-4" />

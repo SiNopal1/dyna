@@ -317,7 +317,7 @@ export default function SinglePlayerSessionPage() {
           </div>
         </div>
 
-        <Button onClick={handleAdvance} size="md" className="shrink-0">
+        <Button onClick={handleAdvance} size="md" className="min-h-11 w-full shrink-0 sm:w-auto">
           {feedback.completed ? "View Results" : "Next Question"}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Button>
@@ -326,23 +326,23 @@ export default function SinglePlayerSessionPage() {
   ) : null;
 
   return (
-    <div className="fixed inset-0 z-40 flex h-dvh w-screen flex-col overflow-hidden bg-canvas">
+    <div className="fixed inset-0 z-40 flex h-dvh w-screen flex-col overflow-hidden bg-canvas pb-[env(safe-area-inset-bottom)]">
       <header className="shrink-0 border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-3 py-2 sm:px-5">
-          <div className="flex min-w-0 items-center gap-2.5">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-1.5 sm:gap-3 sm:px-5 sm:py-2">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
             <Link
               href="/explore"
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded border border-line-strong bg-subtle text-ink-secondary transition-colors hover:text-ink"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded border border-line-strong bg-subtle text-ink-secondary transition-colors hover:text-ink active:scale-[0.98]"
               title="Exit quiz"
               aria-label="Exit quiz"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </Link>
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 <p className="truncate text-xs font-medium text-ink-muted">{bankTitle}</p>
                 {isSpecialMode && modeMeta && (
-                  <Badge tone="blue" className="shrink-0">
+                  <Badge tone="blue" className="hidden shrink-0 sm:inline-flex">
                     {modeMeta.name}
                   </Badge>
                 )}
@@ -357,10 +357,10 @@ export default function SinglePlayerSessionPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {secondsLeft !== null && (
               <div
-                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-mono text-xs font-bold tabular-nums sm:text-sm ${
+                className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 font-mono text-xs font-bold tabular-nums sm:px-2.5 sm:text-sm ${
                   secondsLeft <= 5
                     ? "border-[#b91c1c] bg-[#fef2f2] text-[#b91c1c] dark:border-[#991b1b] dark:bg-[#2d1215] dark:text-[#fca5a5]"
                     : "border-line bg-subtle text-ink"
@@ -370,11 +370,11 @@ export default function SinglePlayerSessionPage() {
                 {secondsLeft}s
               </div>
             )}
-            <div className="inline-flex items-center gap-1 rounded-lg border border-signal/30 bg-signal-soft px-2.5 py-1 font-mono text-xs font-bold text-signal tabular-nums sm:text-sm">
+            <div className="inline-flex items-center gap-1 rounded-lg border border-signal/30 bg-signal-soft px-2 py-1 font-mono text-xs font-bold text-signal tabular-nums sm:px-2.5 sm:text-sm">
               <Flame className="h-3.5 w-3.5" aria-hidden="true" />
               {streak}
             </div>
-            <div className="inline-flex items-center gap-1 rounded-lg border border-line bg-subtle px-2.5 py-1 font-mono text-xs font-bold text-ink tabular-nums sm:text-sm">
+            <div className="inline-flex items-center gap-1 rounded-lg border border-line bg-subtle px-2 py-1 font-mono text-xs font-bold text-ink tabular-nums sm:px-2.5 sm:text-sm">
               <Trophy className="h-3.5 w-3.5 text-brand dark:text-[#93bce8]" aria-hidden="true" />
               {totalScore}
             </div>
@@ -388,7 +388,7 @@ export default function SinglePlayerSessionPage() {
         </div>
       </header>
 
-      <main className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-2.5 overflow-hidden px-3 py-2.5 sm:px-5 sm:py-3">
+      <main className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-2 sm:gap-2.5 sm:px-5 sm:py-3">
         {error && (
           <div
             role="alert"
@@ -399,8 +399,8 @@ export default function SinglePlayerSessionPage() {
         )}
 
         {isSpecialMode ? (
-          <div className="grid min-h-0 flex-1 grid-cols-1 gap-2.5 lg:grid-cols-[310px_1fr] lg:items-center">
-            <aside className="flex min-h-0 flex-col gap-2.5">
+          <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 sm:gap-2.5 lg:grid-cols-[minmax(250px,310px)_minmax(0,1fr)] lg:items-center">
+            <aside className="flex min-h-0 min-w-0 flex-col gap-2 sm:gap-2.5">
               <SinglePlayerModeHud
                 gameMode={gameMode}
                 modeState={modeState}
@@ -428,7 +428,7 @@ export default function SinglePlayerSessionPage() {
               </div>
             </aside>
 
-            <section className="flex min-h-0 flex-col justify-center gap-2.5">
+            <section className="flex min-h-0 min-w-0 flex-col justify-center gap-2 sm:gap-2.5">
               <QuestionCard
                 question={question}
                 selectedIds={selectedIds}
@@ -443,7 +443,7 @@ export default function SinglePlayerSessionPage() {
             </section>
           </div>
         ) : (
-          <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col justify-center gap-2.5">
+          <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col justify-center gap-2 sm:gap-2.5">
             <SuperpowerBar
               state={superpowerState}
               disabled={Boolean(feedback)}
