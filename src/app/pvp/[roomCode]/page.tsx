@@ -12,6 +12,7 @@ import {
   Flame,
   LogOut,
   Swords,
+  Timer,
   Trophy,
   Users,
   XCircle,
@@ -116,7 +117,6 @@ export default function PvpRoomPage() {
     [normalizedCode],
   );
 
-  // Initial load & auto-join/reconnect if arriving directly via invite link
   useEffect(() => {
     let cancelled = false;
     async function init() {
@@ -180,7 +180,6 @@ export default function PvpRoomPage() {
     [room, participantId, normalizedCode, fetchRoomState],
   );
 
-  // Subscribe to Supabase Realtime + Presence
   useEffect(() => {
     if (!room?.id) return;
     const supabase = createClient();
@@ -220,7 +219,6 @@ export default function PvpRoomPage() {
     };
   }, [room?.id, participantId, fetchRoomState]);
 
-  // Mark disconnected if tab unloads, or connected on mount
   useEffect(() => {
     if (!room?.id || !participantId) return;
     const onUnload = () => {
@@ -245,7 +243,6 @@ export default function PvpRoomPage() {
     return () => window.removeEventListener("beforeunload", onUnload);
   }, [room?.id, participantId, normalizedCode]);
 
-  // Synchronized countdown & server round advancement check
   useEffect(() => {
     if (!room || !participantId) return;
     if (room.status !== "IN_PROGRESS" && room.status !== "ROUND_FEEDBACK") return;
@@ -270,8 +267,8 @@ export default function PvpRoomPage() {
   if (!room) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-12">
-        <Card>
-          <p className="text-sm text-slate-600">{error || "Connecting to PvP room..."}</p>
+        <Card className="py-10 text-center">
+          <p className="text-sm text-ink-secondary">{error || "Connecting to PvP room..."}</p>
         </Card>
       </div>
     );
@@ -314,20 +311,24 @@ export default function PvpRoomPage() {
     router.push("/pvp");
   }
 
+  const roundProgressPct = Math.round(
+    ((room.currentIndex + 1) / Math.max(1, room.totalQuestions)) * 100,
+  );
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8 space-y-5">
       {error && (
         <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800"
+          className="rounded-lg border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-sm text-[#991b1b] dark:border-[#7f1d1d] dark:bg-[#2d1215] dark:text-[#fca5a5]"
         >
           {error}
         </div>
       )}
 
       {opponent?.connectionStatus === "DISCONNECTED" && room.status !== "COMPLETED" && (
-        <div className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-950">
-          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" />
+        <div className="flex items-center gap-2.5 rounded-lg border border-[#fde68a] bg-[#fffbeb] px-4 py-3 text-sm text-[#92400e] dark:border-[#78350f] dark:bg-[#2b200c] dark:text-[#fbbf24]">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>
             <strong>{opponent.displayName}</strong> disconnected. Holding match for 30s grace
             window...
@@ -336,26 +337,29 @@ export default function PvpRoomPage() {
       )}
 
       {room.status === "LOBBY" && (
-        <Card>
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <Card className="shadow-sm">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <Badge tone="amber">PvP Lobby</Badge>
-              <h1 className="mt-2 text-2xl font-bold text-slate-950">{room.bankTitle}</h1>
-              <p className="mt-1 text-sm text-slate-600">
+              <Badge tone="signal">
+                <Swords className="h-3.5 w-3.5" aria-hidden="true" />
+                PvP Lobby
+              </Badge>
+              <h1 className="mt-2.5 font-display text-2xl font-bold text-ink sm:text-3xl">
+                {room.bankTitle}
+              </h1>
+              <p className="mt-1 text-sm text-ink-secondary">
                 {room.config.questionCount} questions · {room.config.timeLimitSeconds}s per round
               </p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-center">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Room Code
-              </p>
-              <p className="mt-0.5 font-mono text-2xl font-extrabold tracking-widest text-slate-950">
+            <div className="rounded-xl border border-line-strong bg-subtle px-5 py-3.5 text-center">
+              <p className="text-xs font-semibold text-ink-muted">Room Code</p>
+              <p className="mt-0.5 font-mono text-2xl font-bold tracking-[0.2em] text-ink">
                 {room.roomCode}
               </p>
               <button
                 type="button"
                 onClick={copyInviteCode}
-                className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:underline cursor-pointer"
+                className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline dark:text-[#93bce8]"
               >
                 {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 {copied ? "Copied link" : "Copy invite link"}
@@ -370,19 +374,21 @@ export default function PvpRoomPage() {
                 <div
                   key={slot}
                   className={`flex items-center justify-between rounded-xl border p-4 ${
-                    p ? "border-slate-200 bg-white" : "border-dashed border-slate-300 bg-slate-50"
+                    p
+                      ? "border-line bg-subtle/50"
+                      : "border-dashed border-line-strong bg-subtle/20"
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-surface text-ink-secondary">
                       <Users className="h-5 w-5" />
                     </div>
                     <div>
-                      <p className="font-semibold text-slate-900">
+                      <p className="font-semibold text-ink">
                         {p ? p.displayName : "Waiting for Player 2..."}
                         {p && p.id === participantId ? " (You)" : ""}
                       </p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-ink-muted">
                         {p ? (p.isHost ? "Host" : "Challenger") : "Share the room code"}
                       </p>
                     </div>
@@ -397,7 +403,7 @@ export default function PvpRoomPage() {
             })}
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
             <Button variant="outline" onClick={handleLeave}>
               <LogOut className="h-4 w-4" />
               Leave Room
@@ -405,7 +411,7 @@ export default function PvpRoomPage() {
             {me && (
               <Button
                 size="lg"
-                variant={me.isReady ? "secondary" : "primary"}
+                variant={me.isReady ? "secondary" : "signal"}
                 onClick={() => sendAction({ action: "ready" })}
               >
                 <Swords className="h-4 w-4" />
@@ -421,47 +427,81 @@ export default function PvpRoomPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             {[me, opponent].map((p, idx) =>
               p ? (
-                <Card key={p.id} className="p-4">
-                  <div className="flex items-center justify-between">
+                <div
+                  key={p.id}
+                  className={`rounded-xl border p-4 ${
+                    p.id === participantId
+                      ? "border-brand/40 bg-brand-soft/60"
+                      : "border-line bg-surface"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                      <p className="text-xs font-semibold text-ink-muted">
                         {p.id === participantId ? "You" : "Opponent"}
                       </p>
-                      <p className="text-base font-bold text-slate-950">{p.displayName}</p>
+                      <p className="font-display text-lg font-bold text-ink">{p.displayName}</p>
                     </div>
                     <div className="text-right">
-                      <p className="font-mono text-xl font-extrabold text-slate-950">{p.score}</p>
-                      <p className="flex items-center justify-end gap-1 text-xs font-semibold text-amber-700">
-                        <Flame className="h-3.5 w-3.5" />
+                      <p className="font-mono text-2xl font-bold text-ink tabular-nums">
+                        {p.score}
+                      </p>
+                      <p className="inline-flex items-center justify-end gap-1 font-mono text-xs font-bold text-signal">
+                        <Flame className="h-3.5 w-3.5" aria-hidden="true" />
                         {p.currentStreak}
                       </p>
                     </div>
                   </div>
-                  <div className="mt-2 text-xs text-slate-600">
+                  <div className="mt-2.5 flex items-center gap-1.5 text-xs font-medium text-ink-secondary">
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        room.roundAnswers.some((a) => a.participantId === p.id)
+                          ? "bg-[#15803d]"
+                          : "bg-signal"
+                      }`}
+                      aria-hidden="true"
+                    />
                     {room.roundAnswers.some((a) => a.participantId === p.id)
                       ? "Answered this round"
                       : idx === 0
                         ? "Choosing answer..."
                         : "Opponent thinking..."}
                   </div>
-                </Card>
+                </div>
               ) : null,
             )}
           </div>
 
-          <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
-            <span className="text-sm font-bold text-slate-900">
-              Round {room.currentIndex + 1} of {room.totalQuestions}
-            </span>
-            <span
-              className={`font-mono text-sm font-bold ${
-                secondsLeft <= 5 ? "text-red-700" : "text-slate-800"
-              }`}
-            >
-              {room.status === "IN_PROGRESS"
-                ? `${secondsLeft}s remaining`
-                : `Next round in ${secondsLeft}s`}
-            </span>
+          <div className="rounded-xl border border-line bg-surface p-4">
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-display text-sm font-bold text-ink">
+                Round{" "}
+                <span className="font-mono text-brand dark:text-[#93bce8]">
+                  {room.currentIndex + 1}
+                </span>{" "}
+                <span className="font-sans font-normal text-ink-muted">
+                  of {room.totalQuestions}
+                </span>
+              </span>
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 font-mono text-sm font-bold tabular-nums ${
+                  secondsLeft <= 5
+                    ? "border-[#b91c1c] bg-[#fef2f2] text-[#b91c1c] dark:border-[#991b1b] dark:bg-[#2d1215] dark:text-[#fca5a5]"
+                    : "border-line bg-subtle text-ink"
+                }`}
+              >
+                <Timer className="h-3.5 w-3.5" aria-hidden="true" />
+                {room.status === "IN_PROGRESS"
+                  ? `${secondsLeft}s remaining`
+                  : `Next round in ${secondsLeft}s`}
+              </span>
+            </div>
+            <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-subtle">
+              <div
+                className="h-full rounded-full bg-signal transition-all duration-300"
+                style={{ width: `${roundProgressPct}%` }}
+              />
+            </div>
           </div>
 
           {me && (
@@ -483,25 +523,27 @@ export default function PvpRoomPage() {
           />
 
           {room.status === "IN_PROGRESS" && myAnswer && (
-            <Card className="bg-slate-50 text-sm text-slate-700">
+            <Card className="bg-subtle/60 text-sm font-medium text-ink-secondary">
               Answer locked! Waiting for opponent or round timer...
             </Card>
           )}
 
           {room.status === "ROUND_FEEDBACK" && room.reveal && (
-            <Card className="border-blue-200 bg-blue-50/50">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <Card className="border-brand/40 bg-brand-soft/60">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                  <h3 className="text-base font-bold text-slate-950">Round Explanation</h3>
-                  <p className="mt-1 text-sm text-slate-800">{room.reveal.explanation}</p>
-                  <div className="mt-2.5 flex flex-wrap gap-3 font-mono text-xs text-slate-700">
+                  <h3 className="font-display text-lg font-bold text-ink">Round Explanation</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-ink-secondary">
+                    {room.reveal.explanation}
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2.5 font-mono text-xs font-semibold">
                     {myAnswer && (
-                      <span className="rounded bg-white px-2 py-1">
+                      <span className="rounded-md border border-line bg-surface px-2.5 py-1 text-ink tabular-nums">
                         You: +{myAnswer.pointsAwarded} pts
                       </span>
                     )}
                     {oppAnswer && (
-                      <span className="rounded bg-white px-2 py-1">
+                      <span className="rounded-md border border-line bg-surface px-2.5 py-1 text-ink-secondary tabular-nums">
                         {opponent?.displayName}: +{oppAnswer.pointsAwarded} pts
                       </span>
                     )}
@@ -523,14 +565,14 @@ export default function PvpRoomPage() {
 
       {(room.status === "COMPLETED" || room.status === "CANCELLED") && (
         <div className="space-y-6">
-          <Card>
+          <Card className="shadow-sm">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <Badge tone={room.status === "COMPLETED" ? "emerald" : "red"}>
                   {room.status === "COMPLETED" ? "Match Complete" : "Match Cancelled"}
                 </Badge>
-                <h1 className="mt-2 flex items-center gap-2 text-2xl font-bold text-slate-950">
-                  <Trophy className="h-6 w-6 text-amber-600" />
+                <h1 className="mt-2.5 flex items-center gap-2.5 font-display text-2xl font-bold text-ink sm:text-3xl">
+                  <Trophy className="h-7 w-7 text-signal" aria-hidden="true" />
                   {room.status === "CANCELLED"
                     ? "Lobby Closed"
                     : room.winnerParticipantId === null
@@ -545,58 +587,68 @@ export default function PvpRoomPage() {
               </div>
               <Link
                 href="/pvp"
-                className="inline-flex min-h-11 items-center justify-center rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800"
+                className="inline-flex min-h-11 items-center justify-center rounded-lg bg-signal px-5 text-sm font-semibold text-white transition-colors hover:bg-[#a6360a]"
               >
                 Play Another Duel
               </Link>
             </div>
 
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
-              {room.participants.map((p) => (
-                <div
-                  key={p.id}
-                  className={`rounded-xl border p-4 ${
-                    p.id === room.winnerParticipantId
-                      ? "border-amber-400 bg-amber-50/50"
-                      : "border-slate-200 bg-slate-50"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-slate-950">
-                      {p.displayName} {p.id === participantId ? "(You)" : ""}
-                    </span>
-                    <span className="font-mono text-xl font-extrabold text-slate-950">
-                      {p.score} pts
-                    </span>
+              {room.participants.map((p) => {
+                const isWinner = p.id === room.winnerParticipantId;
+                return (
+                  <div
+                    key={p.id}
+                    className={`rounded-xl border p-4 ${
+                      isWinner
+                        ? "border-signal bg-signal-soft"
+                        : "border-line bg-subtle/50"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-display text-base font-bold text-ink">
+                        {p.displayName} {p.id === participantId ? "(You)" : ""}
+                      </span>
+                      <span className="font-mono text-2xl font-bold text-ink tabular-nums">
+                        {p.score} pts
+                      </span>
+                    </div>
+                    <p className="mt-2 text-xs text-ink-secondary tabular-nums">
+                      {p.correctCount} correct · {p.incorrectCount} incorrect · Best streak{" "}
+                      {p.highestStreak}
+                      {p.xpEarned > 0 ? ` · +${p.xpEarned} XP` : ""}
+                    </p>
                   </div>
-                  <p className="mt-1.5 text-xs text-slate-600">
-                    {p.correctCount} correct · {p.incorrectCount} incorrect · Best streak{" "}
-                    {p.highestStreak}
-                    {p.xpEarned > 0 ? ` · +${p.xpEarned} XP` : ""}
-                  </p>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </Card>
 
           {room.reviewAnswers.length > 0 && (
             <Card>
-              <h2 className="text-lg font-bold text-slate-950">Match Question Review</h2>
+              <h2 className="font-display text-lg font-bold text-ink">Match Question Review</h2>
               <div className="mt-4 space-y-3">
                 {room.reviewAnswers.map((r, i) => (
-                  <div key={r.questionId || i} className="rounded-lg border border-slate-200 p-4 text-sm">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2">
+                  <div
+                    key={r.questionId || i}
+                    className="rounded-lg border border-line bg-subtle/40 p-4 text-sm"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-2.5">
                         {r.isCorrect ? (
-                          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#15803d] dark:text-[#4ade80]" />
                         ) : (
-                          <XCircle className="h-4 w-4 shrink-0 text-red-700" />
+                          <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#b91c1c] dark:text-[#fca5a5]" />
                         )}
-                        <span className="font-semibold text-slate-900">{r.prompt}</span>
+                        <span className="font-semibold text-ink">{r.prompt}</span>
                       </div>
-                      <span className="font-mono text-xs text-slate-700">+{r.pointsAwarded} pts</span>
+                      <span className="shrink-0 rounded-md border border-line bg-surface px-2 py-0.5 font-mono text-xs font-semibold text-ink-secondary tabular-nums">
+                        +{r.pointsAwarded} pts
+                      </span>
                     </div>
-                    <p className="mt-1.5 text-xs text-slate-600">{r.explanation}</p>
+                    <p className="mt-2 pl-6.5 text-xs leading-relaxed text-ink-secondary">
+                      {r.explanation}
+                    </p>
                   </div>
                 ))}
               </div>

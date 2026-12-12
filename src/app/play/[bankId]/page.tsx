@@ -3,11 +3,19 @@
 import { useEffect, useState, Suspense } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { Play, Swords } from "lucide-react";
+import { Play, Shuffle, Swords, Timer } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getOrCreateGuestToken, getSavedGuestName, saveGuestName } from "@/lib/guestToken";
 import { Badge, Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+
+const TIMER_OPTIONS = [
+  { value: 0, label: "Untimed", sub: "Study mode" },
+  { value: 20, label: "20s", sub: "Fast" },
+  { value: 30, label: "30s", sub: "Standard" },
+  { value: 45, label: "45s", sub: "Deep" },
+  { value: 60, label: "60s", sub: "Extended" },
+];
 
 function PlayConfigContent() {
   const { bankId } = useParams<{ bankId: string }>();
@@ -97,33 +105,49 @@ function PlayConfigContent() {
   }
 
   if (loading) {
-    return <div className="mx-auto max-w-xl px-4 py-12 text-sm text-slate-600">Loading quiz setup...</div>;
+    return (
+      <div className="mx-auto max-w-xl px-4 py-12">
+        <Card className="py-10 text-center text-sm text-ink-secondary">
+          Loading quiz setup...
+        </Card>
+      </div>
+    );
   }
 
   return (
     <div className="mx-auto max-w-xl px-4 py-10 sm:px-6">
-      <Card>
-        <Badge tone="blue">Single-Player Setup</Badge>
-        <h1 className="mt-3 text-2xl font-bold text-slate-950">{bankTitle || "Configure Quiz"}</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          {maxQuestions} question{maxQuestions === 1 ? "" : "s"} available in this bank.
-          {isGuest && " Playing as Guest (XP is saved only for signed-in accounts)."}
-        </p>
+      <Card className="shadow-sm">
+        <div className="flex items-center justify-between gap-2">
+          <Badge tone="blue">Single-Player Setup</Badge>
+          <span className="font-mono text-xs font-semibold text-ink-muted">
+            {maxQuestions} question{maxQuestions === 1 ? "" : "s"} available
+          </span>
+        </div>
+
+        <h1 className="mt-3 font-display text-2xl font-bold text-ink sm:text-3xl">
+          {bankTitle || "Configure Quiz"}
+        </h1>
+        {isGuest && (
+          <p className="mt-2.5 rounded-lg border border-brand/25 bg-brand-soft px-3.5 py-2 text-xs text-ink-secondary">
+            Playing as <strong className="text-ink">Guest</strong>. Sign in or create an account to
+            earn persistent XP and track level progress.
+          </p>
+        )}
 
         {error && (
           <div
             role="alert"
-            className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
+            className="mt-4 rounded-lg border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-sm text-[#991b1b] dark:border-[#7f1d1d] dark:bg-[#2d1215] dark:text-[#fca5a5]"
           >
             {error}
           </div>
         )}
 
-        <form onSubmit={handleStart} className="mt-5 space-y-5">
+        <form onSubmit={handleStart} className="mt-6 space-y-5">
           {isGuest && (
             <div>
-              <label htmlFor="guest-name" className="block text-sm font-medium text-slate-800">
-                Display Name (optional)
+              <label htmlFor="guest-name" className="block text-sm font-semibold text-ink">
+                Display Name <span className="font-normal text-ink-muted">(optional)</span>
               </label>
               <input
                 id="guest-name"
@@ -131,65 +155,77 @@ function PlayConfigContent() {
                 maxLength={28}
                 value={guestName}
                 onChange={(e) => setGuestName(e.target.value)}
-                placeholder="Guest Learner"
-                className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 px-3 text-sm"
+                placeholder="Your display name"
+                className="dyna-input mt-1.5 min-h-11 px-3.5"
               />
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="q-count" className="block text-sm font-medium text-slate-800">
-                Number of Questions
-              </label>
-              <input
-                id="q-count"
-                type="number"
-                min={1}
-                max={Math.max(1, maxQuestions)}
-                value={questionCount}
-                onChange={(e) => setQuestionCount(Math.max(1, Math.min(maxQuestions, Number(e.target.value) || 1)))}
-                className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 px-3 text-sm"
-              />
-            </div>
+          <div>
+            <label htmlFor="q-count" className="block text-sm font-semibold text-ink">
+              Number of Questions
+            </label>
+            <input
+              id="q-count"
+              type="number"
+              min={1}
+              max={Math.max(1, maxQuestions)}
+              value={questionCount}
+              onChange={(e) =>
+                setQuestionCount(Math.max(1, Math.min(maxQuestions, Number(e.target.value) || 1)))
+              }
+              className="dyna-input mt-1.5 min-h-11 px-3.5 font-mono font-semibold"
+            />
+          </div>
 
-            <div>
-              <label htmlFor="timer" className="block text-sm font-medium text-slate-800">
-                Time per Question
-              </label>
-              <select
-                id="timer"
-                value={timeLimitSeconds}
-                onChange={(e) => setTimeLimitSeconds(Number(e.target.value))}
-                className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
-              >
-                <option value={0}>Untimed (Study mode, no speed bonus)</option>
-                <option value={20}>20 seconds</option>
-                <option value={30}>30 seconds (Standard)</option>
-                <option value={45}>45 seconds</option>
-                <option value={60}>60 seconds</option>
-              </select>
+          <div>
+            <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+              <Timer className="h-4 w-4 text-brand dark:text-[#93bce8]" aria-hidden="true" />
+              Time per Question
+            </span>
+            <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5">
+              {TIMER_OPTIONS.map((opt) => {
+                const active = timeLimitSeconds === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setTimeLimitSeconds(opt.value)}
+                    className={`flex min-h-13 flex-col items-center justify-center rounded-lg border px-2 py-2 text-center transition-colors ${
+                      active
+                        ? "border-brand bg-brand-soft text-ink ring-1 ring-brand"
+                        : "border-line-strong bg-surface text-ink-secondary hover:bg-subtle hover:text-ink"
+                    }`}
+                  >
+                    <span className="font-mono text-sm font-bold">{opt.label}</span>
+                    <span className="text-[10px] text-ink-muted">{opt.sub}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          <label className="flex items-center gap-2.5 text-sm text-slate-800 cursor-pointer">
+          <label className="flex items-center justify-between rounded-lg border border-line bg-subtle/50 px-4 py-3 text-sm font-medium text-ink hover:bg-subtle">
+            <span className="flex items-center gap-2">
+              <Shuffle className="h-4 w-4 text-brand dark:text-[#93bce8]" aria-hidden="true" />
+              Shuffle question order
+            </span>
             <input
               type="checkbox"
               checked={shuffle}
               onChange={(e) => setShuffle(e.target.checked)}
-              className="h-4 w-4 accent-blue-700"
+              className="h-4 w-4 accent-brand"
             />
-            Shuffle question order
           </label>
 
           <div className="flex flex-col gap-2.5 pt-2 sm:flex-row">
             <Button type="submit" size="lg" disabled={starting || maxQuestions === 0} className="flex-1">
-              <Play className="h-4 w-4" aria-hidden="true" />
+              <Play className="h-4 w-4 fill-current" aria-hidden="true" />
               {starting ? "Starting..." : "Start Quiz"}
             </Button>
             <Link
               href={`/pvp?bankId=${bankId}${shareCode ? `&code=${encodeURIComponent(shareCode)}` : ""}`}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:border-signal hover:bg-signal-soft hover:text-signal"
             >
               <Swords className="h-4 w-4" aria-hidden="true" />
               Challenge in PvP
@@ -203,7 +239,9 @@ function PlayConfigContent() {
 
 export default function PlayConfigPage() {
   return (
-    <Suspense fallback={<div className="p-10 text-center text-sm text-slate-600">Loading...</div>}>
+    <Suspense
+      fallback={<div className="p-10 text-center text-sm text-ink-secondary">Loading quiz setup...</div>}
+    >
       <PlayConfigContent />
     </Suspense>
   );

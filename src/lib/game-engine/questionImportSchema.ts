@@ -30,10 +30,6 @@ export const ImportQuestionSchema = z.object({
     .trim()
     .min(5, "Explanation must be at least 5 characters (learning feedback is required)")
     .max(3000),
-  keywords: z
-    .array(z.string().trim().min(1, "Keyword cannot be empty").max(50))
-    .min(1, "Provide at least 1 keyword/tag")
-    .max(10, "At most 10 keywords allowed per question"),
   difficulty: z.enum(["easy", "medium", "hard"]).optional(),
 });
 
@@ -47,7 +43,6 @@ export const QuestionImportFileSchema = z.object({
     .object({
       title: z.string().trim().min(3).max(140).optional(),
       description: z.string().trim().max(1000).optional(),
-      keywords: z.array(z.string().trim().min(1).max(50)).max(15).optional(),
     })
     .optional(),
   questions: z
@@ -63,7 +58,6 @@ export interface NormalizedImportQuestion {
   options: Array<{ id: string; text: string }>;
   correctOptionIds: string[];
   explanation: string;
-  keywords: string[];
   difficulty: Difficulty | null;
   contentHash: string;
   isDuplicateInFile: boolean;
@@ -81,7 +75,6 @@ export interface ImportValidationResult {
   bankMeta?: {
     title?: string;
     description?: string;
-    keywords: string[];
   };
   questions: NormalizedImportQuestion[];
   duplicateCount: number;
@@ -104,14 +97,6 @@ export function computeFastHash(input: string): string {
     h2 = Math.imul(h2, 0x85ebca6b);
   }
   return (h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0");
-}
-
-export function normalizeKeyword(raw: string): string {
-  return raw
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, "-")
-    .replace(/[^a-z0-9-_]/g, "");
 }
 
 function mapType(raw: "multiple_choice" | "multiple_selection" | "true_false"): QuestionType {
@@ -248,14 +233,6 @@ export function validateQuestionImportJson(
       });
     }
 
-    const cleanKeywords = [...new Set(q.keywords.map(normalizeKeyword).filter(Boolean))];
-    if (cleanKeywords.length === 0) {
-      errors.push({
-        path: `${prefix}.keywords`,
-        message: "Keywords must contain valid alphanumeric characters.",
-      });
-    }
-
     const contentHash = computeFastHash(normalizePromptForHash(type, q.question));
     const isDuplicateInFile = seenHashes.has(contentHash);
     const isDuplicateInBank = existingBankHashes.has(contentHash);
@@ -269,17 +246,12 @@ export function validateQuestionImportJson(
       options,
       correctOptionIds: correctIds,
       explanation: q.explanation,
-      keywords: cleanKeywords,
       difficulty: mapDifficulty(q.difficulty),
       contentHash,
       isDuplicateInFile,
       isDuplicateInBank,
     });
   });
-
-  const bankKeywords = parsed.data.bank?.keywords
-    ? [...new Set(parsed.data.bank.keywords.map(normalizeKeyword).filter(Boolean))]
-    : [];
 
   return {
     valid: errors.length === 0,
@@ -288,7 +260,6 @@ export function validateQuestionImportJson(
       ? {
           title: parsed.data.bank.title,
           description: parsed.data.bank.description,
-          keywords: bankKeywords,
         }
       : undefined,
     questions: errors.length === 0 ? normalizedQuestions : [],

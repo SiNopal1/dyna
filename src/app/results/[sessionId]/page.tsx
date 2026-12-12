@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Award, BookOpen, CheckCircle2, Flame, RotateCcw, Sparkles, XCircle } from "lucide-react";
+import { Award, BookOpen, CheckCircle2, Flame, RotateCcw, UserPlus, XCircle } from "lucide-react";
 import { getOrCreateGuestToken } from "@/lib/guestToken";
 import { calculateLevelProgress } from "@/lib/game-engine/progression";
 import { Badge, Card } from "@/components/ui/Card";
@@ -69,14 +69,20 @@ export default function ResultsPage() {
     return (
       <div className="mx-auto max-w-2xl px-4 py-12">
         <Card>
-          <p className="text-sm text-red-700">{error}</p>
+          <p className="text-sm text-[#b91c1c] dark:text-[#fca5a5]">{error}</p>
         </Card>
       </div>
     );
   }
 
   if (!data) {
-    return <div className="mx-auto max-w-4xl px-4 py-12 text-sm text-slate-600">Loading results...</div>;
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-12">
+        <Card className="py-10 text-center text-sm text-ink-secondary">
+          Loading session results...
+        </Card>
+      </div>
+    );
   }
 
   const needsReview = data.answers.filter((a) => !a.isCorrect);
@@ -89,14 +95,14 @@ export default function ResultsPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 space-y-6">
-      <Card>
+      <Card className="shadow-sm">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <Badge tone="emerald">Session Complete</Badge>
-            <h1 className="mt-2 text-2xl font-bold text-slate-950 sm:text-3xl">
+            <h1 className="mt-2.5 font-display text-2xl font-bold text-ink sm:text-3xl">
               {data.bankTitle}
             </h1>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-ink-secondary">
               Review your performance and revisit any missed concepts below.
             </p>
           </div>
@@ -104,7 +110,7 @@ export default function ResultsPage() {
             {data.bankId && (
               <Link
                 href={`/play/${data.bankId}`}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand px-4 text-sm font-semibold text-brand-ink transition-colors hover:bg-brand-hover"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 Play Again
@@ -112,50 +118,56 @@ export default function ResultsPage() {
             )}
             <Link
               href="/explore"
-              className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+              className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:bg-subtle"
             >
-              Explore More
+              Browse Public Banks
             </Link>
           </div>
         </div>
 
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-            <p className="text-xs font-medium text-slate-500">Total Score</p>
-            <p className="mt-1 font-mono text-xl font-bold text-slate-950">{data.totalScore}</p>
+          <div className="rounded-lg border border-line bg-subtle/60 p-3.5">
+            <p className="text-xs font-medium text-ink-muted">Total Score</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-ink tabular-nums">
+              {data.totalScore}
+            </p>
           </div>
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-            <p className="text-xs font-medium text-slate-500">Accuracy</p>
-            <p className="mt-1 font-mono text-xl font-bold text-emerald-700">
+          <div className="rounded-lg border border-[#bbf7d0] bg-[#ecfdf3] p-3.5 dark:border-[#166534] dark:bg-[#0f291c]">
+            <p className="text-xs font-medium text-[#15803d] dark:text-[#4ade80]">Accuracy</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-[#14532d] dark:text-[#bbf7d0] tabular-nums">
               {data.accuracyPercent}%
             </p>
           </div>
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-            <p className="text-xs font-medium text-slate-500">Correct / Missed</p>
-            <p className="mt-1 font-mono text-xl font-bold text-slate-950">
+          <div className="rounded-lg border border-line bg-subtle/60 p-3.5">
+            <p className="text-xs font-medium text-ink-muted">Correct / Missed</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-ink tabular-nums">
               {data.correctCount}/{data.incorrectCount}
-              {data.partialCount > 0 ? ` (+${data.partialCount}p)` : ""}
+              {data.partialCount > 0 ? (
+                <span className="ml-1 text-xs font-semibold text-signal">
+                  (+{data.partialCount}p)
+                </span>
+              ) : null}
             </p>
           </div>
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-            <p className="text-xs font-medium text-slate-500">Highest Streak</p>
-            <p className="mt-1 flex items-center gap-1 font-mono text-xl font-bold text-amber-700">
-              <Flame className="h-4 w-4" />
+          <div className="rounded-lg border border-signal/30 bg-signal-soft p-3.5">
+            <p className="text-xs font-medium text-signal">Best Streak</p>
+            <p className="mt-1 flex items-center gap-1 font-mono text-2xl font-bold text-signal tabular-nums">
+              <Flame className="h-5 w-5" aria-hidden="true" />
               {data.highestStreak}
             </p>
           </div>
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-            <p className="text-xs font-medium text-slate-500">Avg Response</p>
-            <p className="mt-1 font-mono text-xl font-bold text-slate-950">
+          <div className="rounded-lg border border-line bg-subtle/60 p-3.5 col-span-2 sm:col-span-1">
+            <p className="text-xs font-medium text-ink-muted">Avg Response</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-ink tabular-nums">
               {(data.avgResponseMs / 1000).toFixed(1)}s
             </p>
           </div>
         </div>
 
         {data.isGuest ? (
-          <div className="mt-5 flex flex-col gap-3 rounded-lg border border-blue-200 bg-blue-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2.5 text-sm text-blue-950">
-              <Sparkles className="h-5 w-5 shrink-0 text-blue-700" />
+          <div className="mt-5 flex flex-col gap-3 rounded-lg border border-brand/25 bg-brand-soft p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2.5 text-sm text-ink">
+              <UserPlus className="h-5 w-5 shrink-0 text-brand dark:text-[#93bce8]" aria-hidden="true" />
               <span>
                 You played as a <strong>Guest</strong>. Create an account to earn persistent XP,
                 level up, and save gameplay history.
@@ -163,28 +175,28 @@ export default function ResultsPage() {
             </div>
             <Link
               href="/register"
-              className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-brand px-4 text-sm font-semibold text-brand-ink hover:bg-brand-hover"
             >
-              Sign up free
+              Create free account
             </Link>
           </div>
         ) : (
           levelProgress && (
-            <div className="mt-5 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+            <div className="mt-5 rounded-lg border border-[#bbf7d0] bg-[#ecfdf3] p-4 dark:border-[#166534] dark:bg-[#0f291c]">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-sm font-bold text-emerald-950">
-                  <Award className="h-5 w-5 text-emerald-700" />
-                  <span>+{data.xpEarned} XP Earned</span>
+                <div className="flex items-center gap-2 text-sm font-bold text-[#14532d] dark:text-[#bbf7d0]">
+                  <Award className="h-5 w-5 text-[#15803d] dark:text-[#4ade80]" />
+                  <span className="font-mono">+{data.xpEarned} XP Earned</span>
                   <Badge tone="blue">Level {levelProgress.level}</Badge>
                 </div>
-                <span className="font-mono text-xs text-emerald-900">
+                <span className="font-mono text-xs font-semibold text-[#15803d] dark:text-[#4ade80] tabular-nums">
                   {levelProgress.xpIntoCurrentLevel} / {levelProgress.xpRequiredForNextLevel} XP to
                   Lv.{levelProgress.level + 1}
                 </span>
               </div>
-              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-emerald-200">
+              <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-[#bbf7d0] dark:bg-[#14532d]">
                 <div
-                  className="h-full rounded-full bg-emerald-700"
+                  className="h-full rounded-full bg-[#15803d] dark:bg-[#4ade80]"
                   style={{ width: `${levelProgress.progressPercent}%` }}
                 />
               </div>
@@ -194,25 +206,28 @@ export default function ResultsPage() {
       </Card>
 
       {needsReview.length > 0 && (
-        <Card className="border-amber-200">
-          <div className="flex items-center gap-2">
-            <BookOpen className="h-5 w-5 text-amber-700" />
-            <h2 className="text-lg font-bold text-slate-950">
+        <Card className="border-signal/40">
+          <div className="flex items-center gap-2.5">
+            <BookOpen className="h-5 w-5 text-signal" aria-hidden="true" />
+            <h2 className="font-display text-lg font-bold text-ink">
               Questions That Need Further Review ({needsReview.length})
             </h2>
           </div>
           <div className="mt-4 space-y-3">
             {needsReview.map((item, idx) => (
-              <div key={item.questionId || idx} className="rounded-lg border border-amber-200 bg-amber-50/40 p-4 text-sm">
-                <p className="font-semibold text-slate-900">{item.prompt}</p>
-                <p className="mt-1.5 text-xs text-emerald-800">
+              <div
+                key={item.questionId || idx}
+                className="rounded-lg border border-signal/30 bg-signal-soft/50 p-4 text-sm"
+              >
+                <p className="font-semibold text-ink">{item.prompt}</p>
+                <p className="mt-2 text-xs font-medium text-[#15803d] dark:text-[#4ade80]">
                   <strong>Correct answer:</strong>{" "}
                   {item.options
                     .filter((o) => item.correctOptionIds.includes(o.id))
                     .map((o) => o.text)
                     .join(", ")}
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-700">
+                <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
                   <strong>Explanation:</strong> {item.explanation}
                 </p>
               </div>
@@ -222,28 +237,33 @@ export default function ResultsPage() {
       )}
 
       <Card>
-        <h2 className="text-lg font-bold text-slate-950">Full Question Breakdown</h2>
+        <h2 className="font-display text-lg font-bold text-ink">Full Question Breakdown</h2>
         <div className="mt-4 space-y-3">
           {pagedAnswers.map((item, idx) => (
-            <div key={item.questionId || idx} className="rounded-lg border border-slate-200 p-4 text-sm">
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2">
+            <div
+              key={item.questionId || idx}
+              className="rounded-lg border border-line bg-subtle/40 p-4 text-sm"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-2.5">
                   {item.isCorrect ? (
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#15803d] dark:text-[#4ade80]" />
                   ) : (
-                    <XCircle className="h-4 w-4 shrink-0 text-red-700" />
+                    <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#b91c1c] dark:text-[#fca5a5]" />
                   )}
-                  <span className="font-semibold text-slate-900">{item.prompt}</span>
+                  <span className="font-semibold text-ink">{item.prompt}</span>
                 </div>
-                <span className="shrink-0 font-mono text-xs font-semibold text-slate-700">
+                <span className="shrink-0 rounded-md border border-line bg-surface px-2 py-0.5 font-mono text-xs font-semibold text-ink-secondary tabular-nums">
                   +{item.pointsAwarded} pts
                 </span>
               </div>
-              <p className="mt-2 text-xs text-slate-600">{item.explanation}</p>
+              <p className="mt-2 pl-6.5 text-xs leading-relaxed text-ink-secondary">
+                {item.explanation}
+              </p>
             </div>
           ))}
         </div>
-        <div className="mt-4">
+        <div className="mt-5">
           <Pagination
             page={page}
             totalPages={totalPages}

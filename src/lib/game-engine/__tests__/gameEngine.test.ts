@@ -160,7 +160,7 @@ describe("JSON Schema v1.0.0 Import Validator", () => {
   it("accepts valid JSON for all 3 question types and flags duplicates", () => {
     const sample = JSON.stringify({
       schemaVersion: "1.0.0",
-      bank: { title: "Algorithms", keywords: ["algorithms", "cs"] },
+      bank: { title: "Algorithms" },
       questions: [
         {
           type: "multiple_choice",
@@ -171,7 +171,6 @@ describe("JSON Schema v1.0.0 Import Validator", () => {
           ],
           correctAnswers: ["a"],
           explanation: "Binary search halves the search space each iteration.",
-          keywords: ["binary-search"],
           difficulty: "easy",
         },
         {
@@ -184,14 +183,12 @@ describe("JSON Schema v1.0.0 Import Validator", () => {
           ],
           correctAnswers: ["a", "b"],
           explanation: "Merge Sort and Quick Sort average O(n log n); Bubble Sort is O(n^2).",
-          keywords: ["sorting"],
         },
         {
           type: "true_false",
           question: "Merge sort is a stable sorting algorithm.",
           correctAnswers: ["true"],
           explanation: "Standard merge sort preserves relative order of equal keys.",
-          keywords: ["merge-sort"],
         },
       ],
     });
@@ -218,7 +215,6 @@ describe("JSON Schema v1.0.0 Import Validator", () => {
           ],
           correctAnswers: ["z"],
           explanation: "Valid explanation text.",
-          keywords: ["test"],
         },
       ],
     });
