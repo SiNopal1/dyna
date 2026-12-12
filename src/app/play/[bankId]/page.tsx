@@ -190,15 +190,17 @@ function PlayConfigContent() {
                     key={m.key}
                     type="button"
                     onClick={() => setGameMode(m.key)}
-                    className={`flex flex-col items-start rounded-lg border p-3 text-left transition-colors ${
+                    className={`flex min-h-16 min-w-0 flex-col items-start rounded-lg border p-3 text-left transition-colors active:scale-[0.99] ${
                       active
                         ? "border-brand bg-brand-soft text-ink ring-1 ring-brand"
                         : "border-line-strong bg-surface text-ink-secondary hover:bg-subtle hover:text-ink"
                     }`}
                   >
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <span className="font-display text-sm font-bold text-ink">{m.name}</span>
-                      <Badge tone={active ? "blue" : "slate"}>{m.badge}</Badge>
+                    <div className="flex w-full min-w-0 items-center justify-between gap-2">
+                      <span className="truncate font-display text-sm font-bold text-ink">{m.name}</span>
+                      <Badge tone={active ? "blue" : "slate"} className="shrink-0">
+                        {m.badge}
+                      </Badge>
                     </div>
                     <span className="mt-1 text-xs text-ink-muted">{m.tagline}</span>
                   </button>

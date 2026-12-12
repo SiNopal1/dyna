@@ -47,8 +47,8 @@ export function QuestionCard({
 
   return (
     <div
-      className={`rounded border border-line-strong bg-surface neon-card-ring ${
-        compact ? "flex min-h-0 flex-col p-3.5 sm:p-4" : "p-5 sm:p-7"
+      className={`min-w-0 rounded border border-line-strong bg-surface neon-card-ring ${
+        compact ? "flex min-h-0 flex-col p-3 sm:p-4" : "p-5 sm:p-7"
       }`}
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -68,8 +68,8 @@ export function QuestionCard({
       <h2
         className={
           compact
-            ? "mt-2.5 font-display text-base font-semibold leading-snug text-ink sm:text-lg lg:text-xl"
-            : "mt-4 font-display text-xl font-semibold leading-snug text-ink sm:text-2xl"
+            ? "mt-2 font-display text-[clamp(0.95rem,2.2vw,1.2rem)] font-semibold leading-snug text-ink break-words"
+            : "mt-4 font-display text-xl font-semibold leading-snug text-ink sm:text-2xl break-words"
         }
       >
         {question.prompt}
@@ -78,7 +78,7 @@ export function QuestionCard({
       <div
         className={
           compact
-            ? "mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2"
+            ? "mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2"
             : "mt-6 space-y-2.5"
         }
         role={isMulti ? "group" : "radiogroup"}
@@ -116,13 +116,13 @@ export function QuestionCard({
               type="button"
               disabled={locked}
               onClick={() => onToggleOption(opt.id)}
-              className={`flex w-full items-center justify-between gap-3 rounded border text-left transition-colors duration-150 ${
+              className={`flex min-w-0 w-full items-center justify-between gap-2.5 rounded border text-left transition-all duration-150 active:scale-[0.99] ${
                 compact
                   ? "min-h-11 px-3 py-2 text-sm"
                   : "min-h-13 px-4 py-3 text-sm sm:text-[15px]"
               } ${cardStyle}`}
             >
-              <div className={`flex items-center ${compact ? "gap-2.5" : "gap-3.5"}`}>
+              <div className={`flex min-w-0 items-center ${compact ? "gap-2.5" : "gap-3.5"}`}>
                 <span
                   className={`flex shrink-0 items-center justify-center rounded border font-mono text-xs font-semibold uppercase ${
                     compact ? "h-6 w-6" : "h-7 w-7"
@@ -130,7 +130,7 @@ export function QuestionCard({
                 >
                   {idx + 1}
                 </span>
-                <span className="leading-snug">{opt.text}</span>
+                <span className="min-w-0 break-words leading-snug">{opt.text}</span>
               </div>
 
               {isRevealed && isCorrectOpt && (
@@ -170,7 +170,7 @@ export function QuestionCard({
             onClick={onSubmit}
             disabled={submitting || selectedIds.length === 0}
             size={compact ? "md" : "lg"}
-            className="ml-auto w-full sm:w-auto"
+            className="ml-auto min-h-11 w-full sm:w-auto"
           >
             {submitting ? "Checking..." : "Submit Answer"}
           </Button>

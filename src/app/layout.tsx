@@ -63,7 +63,7 @@ export default async function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-dvh flex flex-col bg-canvas text-ink selection:bg-[#285d49] selection:text-white">
+      <body className="min-h-dvh flex flex-col overflow-x-hidden bg-canvas text-ink selection:bg-[#285d49] selection:text-white">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-brand focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-brand-ink"
