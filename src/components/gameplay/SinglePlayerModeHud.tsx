@@ -124,7 +124,7 @@ function BossRaidHud({ state, compact }: { state: BossRaidState; compact: boolea
       </div>
 
       {state.lastEvent && (
-        <p className={`${compact ? "mt-1.5 line-clamp-2" : "mt-2.5"} break-words text-xs font-medium text-ink-secondary`}>
+        <p className={`${compact ? "mt-1.5" : "mt-2.5"} break-words text-xs font-medium text-ink-secondary`}>
           {state.lastEvent.message}
         </p>
       )}
@@ -179,7 +179,7 @@ function SaveTheShipHud({
         </span>
       </div>
 
-      <div className={compact ? "mt-2 grid grid-cols-2 gap-2.5 lg:grid-cols-1 lg:gap-2" : "mt-3 grid gap-3 sm:grid-cols-2"}>
+      <div className={compact ? "mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-2.5 lg:grid-cols-1 lg:gap-2" : "mt-3 grid gap-3 sm:grid-cols-2"}>
         <div>
           <div className="flex items-center justify-between text-xs font-semibold">
             <span className="text-ink-secondary">Hull Integrity</span>
@@ -221,7 +221,7 @@ function SaveTheShipHud({
       </div>
 
       {state.lastEvent && (
-        <p className={`${compact ? "mt-1.5 line-clamp-2" : "mt-2.5"} break-words text-xs font-medium text-ink-secondary`}>
+        <p className={`${compact ? "mt-1.5" : "mt-2.5"} break-words text-xs font-medium text-ink-secondary`}>
           {state.lastEvent.message}
         </p>
       )}
@@ -275,7 +275,7 @@ function KnowledgeTycoonHud({
                 {state.netWorth} / {state.targetCoins}
               </Badge>
             </div>
-            <p className="truncate text-[11px] text-ink-muted">
+            <p className="break-words text-[11px] text-ink-muted">
               {(1 + state.upgrades.coinMultiplierLevel * 0.5).toFixed(1)}× · +
               {state.upgrades.autoMinerLevel * 25}/5s · {state.upgrades.streakShields}/3 Shields
             </p>
@@ -369,9 +369,9 @@ function KnowledgeTycoonHud({
       </div>
 
       {state.lastEvent && (
-        <p className={`${compact ? "mt-1.5 line-clamp-2" : "mt-2.5"} flex items-center gap-1.5 break-words text-xs font-medium text-ink-secondary`}>
-          <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#f59e0b]" aria-hidden="true" />
-          {state.lastEvent.message}
+        <p className={`${compact ? "mt-1.5" : "mt-2.5"} flex items-start gap-1.5 break-words text-xs font-medium text-ink-secondary`}>
+          <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#f59e0b]" aria-hidden="true" />
+          <span>{state.lastEvent.message}</span>
         </p>
       )}
     </Card>

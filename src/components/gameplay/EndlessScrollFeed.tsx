@@ -136,7 +136,7 @@ export function EndlessScrollFeed({
       <div
         ref={containerRef}
         aria-label="Endless question feed"
-        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain snap-y snap-mandatory"
+        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain snap-y snap-proximity sm:snap-mandatory"
       >
         {slides.map((slide, idx) => {
           const isAnswered = Boolean(slide.feedback);
@@ -155,7 +155,9 @@ export function EndlessScrollFeed({
                 }
               }}
               aria-label={`Question ${slide.turnIndex + 1}`}
-              className="mx-auto flex min-h-full w-full max-w-4xl snap-start snap-always flex-col justify-center gap-2.5 px-3 py-3 sm:px-5 sm:py-4"
+              className={`mx-auto flex min-h-full w-full max-w-4xl snap-start sm:snap-always flex-col justify-center gap-2.5 px-3 py-3 sm:px-5 sm:py-4 ${
+                isViewingHistory ? "pb-20" : "pb-6 sm:pb-4"
+              }`}
             >
               <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
                 <div className="flex items-center gap-2">
