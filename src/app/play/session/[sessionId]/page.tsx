@@ -1,15 +1,31 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowRight, CheckCircle2, Flame, Info, Timer, Trophy, XCircle } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Flame,
+  Info,
+  Timer,
+  Trophy,
+  XCircle,
+} from "lucide-react";
 import { getOrCreateGuestToken } from "@/lib/guestToken";
 import type { SuperpowerKey, SuperpowerState } from "@/lib/game-engine/gameConfig";
 import { createInitialSuperpowerState } from "@/lib/game-engine/superpowers";
+import {
+  SINGLE_PLAYER_MODES,
+  type SinglePlayerModeKey,
+  type TycoonUpgradeKey,
+} from "@/lib/game-engine/modes";
 import { QuestionCard, type SanitizedQuestion } from "@/components/gameplay/QuestionCard";
+import { SinglePlayerModeHud } from "@/components/gameplay/SinglePlayerModeHud";
 import { SuperpowerBar } from "@/components/gameplay/SuperpowerBar";
+import { Badge, Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 
 interface FeedbackPayload {
   isCorrect: boolean;
@@ -25,6 +41,8 @@ interface FeedbackPayload {
   streakAfter: number;
   activeSuperpowers: SuperpowerKey[];
   completed: boolean;
+  gameMode?: SinglePlayerModeKey;
+  modeState?: unknown;
   nextQuestion: SanitizedQuestion | null;
 }
 
@@ -43,6 +61,8 @@ export default function SinglePlayerSessionPage() {
   const [superpowerState, setSuperpowerState] = useState<SuperpowerState>(
     createInitialSuperpowerState(),
   );
+  const [gameMode, setGameMode] = useState<SinglePlayerModeKey>("CLASSIC");
+  const [modeState, setModeState] = useState<unknown>({});
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [feedback, setFeedback] = useState<FeedbackPayload | null>(null);
@@ -74,6 +94,8 @@ export default function SinglePlayerSessionPage() {
     setTotalScore(json.totalScore);
     setStreak(json.currentStreak);
     setSuperpowerState(json.superpowerState);
+    setGameMode((json.gameMode as SinglePlayerModeKey) || "CLASSIC");
+    setModeState(json.modeState || {});
     const tl = json.config?.timeLimitSeconds ?? 0;
     setTimeLimitSec(tl);
     if (tl > 0 && json.questionStartedAt) {
@@ -124,6 +146,8 @@ export default function SinglePlayerSessionPage() {
       setTotalScore(json.totalScore);
       setStreak(json.streakAfter);
       setSuperpowerState(json.superpowerState);
+      if (json.gameMode) setGameMode(json.gameMode);
+      if (json.modeState !== undefined) setModeState(json.modeState);
     } catch {
       setError("Network error while submitting answer.");
     } finally {
@@ -200,6 +224,22 @@ export default function SinglePlayerSessionPage() {
     setSuperpowerState(json.superpowerState);
   }
 
+  async function handleBuyTycoonUpgrade(upgradeKey: TycoonUpgradeKey) {
+    setError(null);
+    const guestToken = getOrCreateGuestToken();
+    const res = await fetch(`/api/v1/sessions/${sessionId}/mode-action`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "buy_upgrade", upgradeKey, guestToken }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setError(json.error || "Could not purchase upgrade");
+      return;
+    }
+    if (json.modeState !== undefined) setModeState(json.modeState);
+  }
+
   if (loading) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12">
@@ -223,26 +263,104 @@ export default function SinglePlayerSessionPage() {
   }
 
   const progressPct = Math.round(((currentIndex + (feedback ? 1 : 0)) / totalQuestions) * 100);
+  const modeMeta = SINGLE_PLAYER_MODES.find((m) => m.key === gameMode);
+  const isSpecialMode = gameMode !== "CLASSIC";
 
-  return (
-    <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8 space-y-4">
-      <div className="rounded-xl border border-line bg-surface p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+  const feedbackBanner = feedback ? (
+    <Card
+      className={`shrink-0 p-3 sm:p-4 ${
+        feedback.isCorrect
+          ? "border-[#15803d] bg-[#ecfdf3] dark:border-[#166534] dark:bg-[#0f291c]"
+          : feedback.isPartial
+            ? "border-[#d97706] bg-[#fffbeb] dark:border-[#78350f] dark:bg-[#2b200c]"
+            : "border-[#b91c1c] bg-[#fef2f2] dark:border-[#7f1d1d] dark:bg-[#2d1215]"
+      }`}
+    >
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-start gap-2.5">
+          {feedback.isCorrect ? (
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#15803d] dark:text-[#4ade80]" />
+          ) : feedback.isPartial ? (
+            <Info className="mt-0.5 h-5 w-5 shrink-0 text-[#b45309] dark:text-[#fbbf24]" />
+          ) : (
+            <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#b91c1c] dark:text-[#fca5a5]" />
+          )}
           <div className="min-w-0">
-            <p className="truncate text-xs font-medium text-ink-muted">{bankTitle}</p>
-            <p className="font-display text-base font-bold text-ink">
-              Question{" "}
-              <span className="font-mono text-brand dark:text-[#93bce8]">{currentIndex + 1}</span>{" "}
-              <span className="font-sans text-sm font-normal text-ink-muted">
-                of {totalQuestions}
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-display text-base font-bold text-ink">
+                {feedback.isCorrect
+                  ? "Correct!"
+                  : feedback.isPartial
+                    ? `Partially Correct (${Math.round(feedback.correctnessRatio * 100)}%)`
+                    : "Incorrect"}
+              </h3>
+              <span className="rounded border border-line bg-surface px-2 py-0.5 font-mono text-[11px] font-semibold text-ink tabular-nums">
+                +{feedback.pointsAwarded} pts
               </span>
+              {feedback.speedBonus > 0 && (
+                <span className="rounded border border-line bg-surface px-2 py-0.5 font-mono text-[11px] font-semibold text-[#15803d] dark:text-[#4ade80] tabular-nums">
+                  Speed +{feedback.speedBonus}
+                </span>
+              )}
+              <span className="rounded border border-line bg-surface px-2 py-0.5 font-mono text-[11px] font-semibold text-ink-secondary tabular-nums">
+                ×{feedback.streakMultiplier.toFixed(1)}
+              </span>
+              {feedback.superpowerMultiplier > 1 && (
+                <span className="rounded border border-signal/40 bg-signal-soft px-2 py-0.5 font-mono text-[11px] font-bold text-signal tabular-nums">
+                  Power ×{feedback.superpowerMultiplier}
+                </span>
+              )}
+            </div>
+            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-secondary sm:text-sm">
+              {feedback.explanation}
             </p>
           </div>
+        </div>
 
-          <div className="flex items-center gap-2">
+        <Button onClick={handleAdvance} size="md" className="shrink-0">
+          {feedback.completed ? "View Results" : "Next Question"}
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Button>
+      </div>
+    </Card>
+  ) : null;
+
+  return (
+    <div className="fixed inset-0 z-40 flex h-dvh w-screen flex-col overflow-hidden bg-canvas">
+      <header className="shrink-0 border-b border-line bg-surface">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-3 py-2 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Link
+              href="/explore"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded border border-line-strong bg-subtle text-ink-secondary transition-colors hover:text-ink"
+              title="Exit quiz"
+              aria-label="Exit quiz"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <p className="truncate text-xs font-medium text-ink-muted">{bankTitle}</p>
+                {isSpecialMode && modeMeta && (
+                  <Badge tone="blue" className="shrink-0">
+                    {modeMeta.name}
+                  </Badge>
+                )}
+              </div>
+              <p className="font-display text-sm font-bold text-ink">
+                Q{" "}
+                <span className="font-mono text-brand dark:text-[#93bce8]">{currentIndex + 1}</span>{" "}
+                <span className="font-sans text-xs font-normal text-ink-muted">
+                  / {totalQuestions}
+                </span>
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 sm:gap-2">
             {secondsLeft !== null && (
               <div
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-sm font-bold tabular-nums ${
+                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 font-mono text-xs font-bold tabular-nums sm:text-sm ${
                   secondsLeft <= 5
                     ? "border-[#b91c1c] bg-[#fef2f2] text-[#b91c1c] dark:border-[#991b1b] dark:bg-[#2d1215] dark:text-[#fca5a5]"
                     : "border-line bg-subtle text-ink"
@@ -252,108 +370,101 @@ export default function SinglePlayerSessionPage() {
                 {secondsLeft}s
               </div>
             )}
-            <div className="inline-flex items-center gap-1 rounded-lg border border-signal/30 bg-signal-soft px-3 py-1.5 font-mono text-sm font-bold text-signal tabular-nums">
-              <Flame className="h-4 w-4" aria-hidden="true" />
+            <div className="inline-flex items-center gap-1 rounded-lg border border-signal/30 bg-signal-soft px-2.5 py-1 font-mono text-xs font-bold text-signal tabular-nums sm:text-sm">
+              <Flame className="h-3.5 w-3.5" aria-hidden="true" />
               {streak}
             </div>
-            <div className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-subtle px-3 py-1.5 font-mono text-sm font-bold text-ink tabular-nums">
+            <div className="inline-flex items-center gap-1 rounded-lg border border-line bg-subtle px-2.5 py-1 font-mono text-xs font-bold text-ink tabular-nums sm:text-sm">
               <Trophy className="h-3.5 w-3.5 text-brand dark:text-[#93bce8]" aria-hidden="true" />
               {totalScore}
             </div>
           </div>
         </div>
-
-        <div className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-subtle">
+        <div className="h-1 w-full bg-subtle">
           <div
-            className="h-full rounded-full bg-brand transition-all duration-300"
+            className="h-full bg-brand transition-all duration-300"
             style={{ width: `${progressPct}%` }}
           />
         </div>
-      </div>
+      </header>
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-lg border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-sm text-[#991b1b] dark:border-[#7f1d1d] dark:bg-[#2d1215] dark:text-[#fca5a5]"
-        >
-          {error}
-        </div>
-      )}
-
-      <SuperpowerBar
-        state={superpowerState}
-        disabled={Boolean(feedback)}
-        onActivate={handleActivateSuperpower}
-      />
-
-      <QuestionCard
-        question={question}
-        selectedIds={selectedIds}
-        onToggleOption={handleToggleOption}
-        onSubmit={handleSubmit}
-        submitting={submitting}
-        locked={Boolean(feedback)}
-        revealCorrectIds={feedback?.correctOptionIds ?? null}
-      />
-
-      {feedback && (
-        <Card
-          className={
-            feedback.isCorrect
-              ? "border-[#15803d] bg-[#ecfdf3] dark:border-[#166534] dark:bg-[#0f291c]"
-              : feedback.isPartial
-                ? "border-[#d97706] bg-[#fffbeb] dark:border-[#78350f] dark:bg-[#2b200c]"
-                : "border-[#b91c1c] bg-[#fef2f2] dark:border-[#7f1d1d] dark:bg-[#2d1215]"
-          }
-        >
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex items-start gap-3">
-              {feedback.isCorrect ? (
-                <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-[#15803d] dark:text-[#4ade80]" />
-              ) : feedback.isPartial ? (
-                <Info className="mt-0.5 h-6 w-6 shrink-0 text-[#b45309] dark:text-[#fbbf24]" />
-              ) : (
-                <XCircle className="mt-0.5 h-6 w-6 shrink-0 text-[#b91c1c] dark:text-[#fca5a5]" />
-              )}
-              <div>
-                <h3 className="font-display text-lg font-bold text-ink">
-                  {feedback.isCorrect
-                    ? "Correct!"
-                    : feedback.isPartial
-                      ? `Partially Correct (${Math.round(feedback.correctnessRatio * 100)}%)`
-                      : "Incorrect"}
-                </h3>
-                <p className="mt-1 text-sm leading-relaxed text-ink-secondary">
-                  {feedback.explanation}
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2 font-mono text-xs font-semibold">
-                  <span className="rounded-md border border-line bg-surface px-2.5 py-1 text-ink tabular-nums">
-                    +{feedback.pointsAwarded} pts
-                  </span>
-                  {feedback.speedBonus > 0 && (
-                    <span className="rounded-md border border-line bg-surface px-2.5 py-1 text-[#15803d] dark:text-[#4ade80] tabular-nums">
-                      Speed +{feedback.speedBonus}
-                    </span>
-                  )}
-                  <span className="rounded-md border border-line bg-surface px-2.5 py-1 text-ink-secondary tabular-nums">
-                    Streak ×{feedback.streakMultiplier.toFixed(1)}
-                  </span>
-                  {feedback.superpowerMultiplier > 1 && (
-                    <span className="rounded-md border border-signal/40 bg-signal-soft px-2.5 py-1 font-bold text-signal tabular-nums">
-                      Power ×{feedback.superpowerMultiplier}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <Button onClick={handleAdvance} size="lg" className="shrink-0">
-              {feedback.completed ? "View Results" : "Next Question"}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Button>
+      <main className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-2.5 overflow-hidden px-3 py-2.5 sm:px-5 sm:py-3">
+        {error && (
+          <div
+            role="alert"
+            className="shrink-0 rounded-lg border border-[#fecaca] bg-[#fef2f2] px-3 py-1.5 text-xs text-[#991b1b] dark:border-[#7f1d1d] dark:bg-[#2d1215] dark:text-[#fca5a5]"
+          >
+            {error}
           </div>
-        </Card>
-      )}
+        )}
+
+        {isSpecialMode ? (
+          <div className="grid min-h-0 flex-1 grid-cols-1 gap-2.5 lg:grid-cols-[310px_1fr] lg:items-center">
+            <aside className="flex min-h-0 flex-col gap-2.5">
+              <SinglePlayerModeHud
+                gameMode={gameMode}
+                modeState={modeState}
+                disabled={Boolean(feedback)}
+                compact
+                onBuyUpgrade={handleBuyTycoonUpgrade}
+              />
+              <div className="hidden lg:block">
+                <SuperpowerBar
+                  state={superpowerState}
+                  disabled={Boolean(feedback)}
+                  compact
+                  orientation="vertical"
+                  onActivate={handleActivateSuperpower}
+                />
+              </div>
+              <div className="lg:hidden">
+                <SuperpowerBar
+                  state={superpowerState}
+                  disabled={Boolean(feedback)}
+                  compact
+                  orientation="horizontal"
+                  onActivate={handleActivateSuperpower}
+                />
+              </div>
+            </aside>
+
+            <section className="flex min-h-0 flex-col justify-center gap-2.5">
+              <QuestionCard
+                question={question}
+                selectedIds={selectedIds}
+                onToggleOption={handleToggleOption}
+                onSubmit={handleSubmit}
+                submitting={submitting}
+                locked={Boolean(feedback)}
+                revealCorrectIds={feedback?.correctOptionIds ?? null}
+                compact
+              />
+              {feedbackBanner}
+            </section>
+          </div>
+        ) : (
+          <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col justify-center gap-2.5">
+            <SuperpowerBar
+              state={superpowerState}
+              disabled={Boolean(feedback)}
+              compact
+              orientation="horizontal"
+              onActivate={handleActivateSuperpower}
+            />
+            <QuestionCard
+              question={question}
+              selectedIds={selectedIds}
+              onToggleOption={handleToggleOption}
+              onSubmit={handleSubmit}
+              submitting={submitting}
+              locked={Boolean(feedback)}
+              revealCorrectIds={feedback?.correctOptionIds ?? null}
+              compact
+            />
+            {feedbackBanner}
+          </div>
+        )}
+      </main>
     </div>
   );
 }

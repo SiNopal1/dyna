@@ -12,8 +12,11 @@ const StartSessionSchema = z.object({
       questionCount: z.number().int().min(1).max(50).default(10),
       timeLimitSeconds: z.number().int().min(0).max(60).default(30),
       shuffle: z.boolean().default(true),
+      gameMode: z
+        .enum(["CLASSIC", "BOSS_RAID", "SAVE_THE_SHIP", "KNOWLEDGE_TYCOON"])
+        .default("CLASSIC"),
     })
-    .default({ questionCount: 10, timeLimitSeconds: 30, shuffle: true }),
+    .default({ questionCount: 10, timeLimitSeconds: 30, shuffle: true, gameMode: "CLASSIC" }),
 });
 
 export async function POST(request: NextRequest) {

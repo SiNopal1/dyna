@@ -6,6 +6,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Play, Shuffle, Swords, Timer } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getOrCreateGuestToken, getSavedGuestName, saveGuestName } from "@/lib/guestToken";
+import { SINGLE_PLAYER_MODES, type SinglePlayerModeKey } from "@/lib/game-engine/modes";
 import { Badge, Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 
@@ -28,6 +29,7 @@ function PlayConfigContent() {
   const [questionCount, setQuestionCount] = useState<number>(10);
   const [timeLimitSeconds, setTimeLimitSeconds] = useState<number>(30);
   const [shuffle, setShuffle] = useState<boolean>(true);
+  const [gameMode, setGameMode] = useState<SinglePlayerModeKey>("CLASSIC");
   const [isGuest, setIsGuest] = useState<boolean>(true);
   const [guestName, setGuestName] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
@@ -88,7 +90,7 @@ function PlayConfigContent() {
           shareCode,
           guestToken,
           guestName: isGuest ? guestName || "Guest Learner" : null,
-          config: { questionCount, timeLimitSeconds, shuffle },
+          config: { questionCount, timeLimitSeconds, shuffle, gameMode },
         }),
       });
       const json = await res.json();
@@ -176,6 +178,33 @@ function PlayConfigContent() {
               }
               className="dyna-input mt-1.5 min-h-11 px-3.5 font-mono font-semibold"
             />
+          </div>
+
+          <div>
+            <span className="block text-sm font-semibold text-ink">Game Mode</span>
+            <div className="mt-2 grid gap-2.5 sm:grid-cols-2">
+              {SINGLE_PLAYER_MODES.map((m) => {
+                const active = gameMode === m.key;
+                return (
+                  <button
+                    key={m.key}
+                    type="button"
+                    onClick={() => setGameMode(m.key)}
+                    className={`flex flex-col items-start rounded-lg border p-3 text-left transition-colors ${
+                      active
+                        ? "border-brand bg-brand-soft text-ink ring-1 ring-brand"
+                        : "border-line-strong bg-surface text-ink-secondary hover:bg-subtle hover:text-ink"
+                    }`}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span className="font-display text-sm font-bold text-ink">{m.name}</span>
+                      <Badge tone={active ? "blue" : "slate"}>{m.badge}</Badge>
+                    </div>
+                    <span className="mt-1 text-xs text-ink-muted">{m.tagline}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div>

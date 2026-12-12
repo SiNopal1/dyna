@@ -21,6 +21,8 @@ import { createClient } from "@/lib/supabase/client";
 import { getOrCreateGuestToken, getSavedGuestName } from "@/lib/guestToken";
 import type { SuperpowerKey, SuperpowerState } from "@/lib/game-engine/gameConfig";
 import { createInitialSuperpowerState } from "@/lib/game-engine/superpowers";
+import { PVP_MODES, type PvpModeKey } from "@/lib/game-engine/modes";
+import { PvpModePanels, PvpRoundModeSummary } from "@/components/gameplay/PvpModePanels";
 import { QuestionCard, type SanitizedQuestion } from "@/components/gameplay/QuestionCard";
 import { SuperpowerBar } from "@/components/gameplay/SuperpowerBar";
 import { Badge, Card } from "@/components/ui/Card";
@@ -51,7 +53,16 @@ interface PvpRoomState {
   roomCode: string;
   bankId: string;
   bankTitle: string;
-  status: "LOBBY" | "IN_PROGRESS" | "ROUND_FEEDBACK" | "COMPLETED" | "CANCELLED";
+  status:
+    | "LOBBY"
+    | "BETTING"
+    | "IN_PROGRESS"
+    | "CHEST_PICK"
+    | "ROUND_FEEDBACK"
+    | "COMPLETED"
+    | "CANCELLED";
+  gameMode?: PvpModeKey;
+  modeState?: unknown;
   config: { questionCount: number; timeLimitSeconds: number; shuffle: boolean };
   currentIndex: number;
   totalQuestions: number;
@@ -245,9 +256,19 @@ export default function PvpRoomPage() {
 
   useEffect(() => {
     if (!room || !participantId) return;
-    if (room.status !== "IN_PROGRESS" && room.status !== "ROUND_FEEDBACK") return;
+    if (
+      room.status !== "BETTING" &&
+      room.status !== "IN_PROGRESS" &&
+      room.status !== "CHEST_PICK" &&
+      room.status !== "ROUND_FEEDBACK"
+    ) {
+      return;
+    }
 
-    const targetIso = room.status === "IN_PROGRESS" ? room.roundEndsAt : room.feedbackEndsAt;
+    const targetIso =
+      room.status === "BETTING" || room.status === "IN_PROGRESS"
+        ? room.roundEndsAt
+        : room.feedbackEndsAt;
     if (!targetIso) return;
 
     let advancedCalled = false;
@@ -314,6 +335,268 @@ export default function PvpRoomPage() {
   const roundProgressPct = Math.round(
     ((room.currentIndex + 1) / Math.max(1, room.totalQuestions)) * 100,
   );
+  const gameMode: PvpModeKey = room.gameMode || "CLASSIC";
+  const pvpModeMeta = PVP_MODES.find((m) => m.key === gameMode);
+
+  const isActiveMatch =
+    room.status === "BETTING" ||
+    room.status === "IN_PROGRESS" ||
+    room.status === "CHEST_PICK" ||
+    room.status === "ROUND_FEEDBACK";
+
+  if (isActiveMatch) {
+    return (
+      <div className="fixed inset-0 z-40 flex h-dvh w-screen flex-col overflow-hidden bg-canvas">
+        <header className="shrink-0 border-b border-line bg-surface">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-3 py-2 sm:px-5">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleLeave}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded border border-line-strong bg-subtle text-ink-secondary transition-colors hover:text-ink"
+                title="Leave PvP match"
+                aria-label="Leave PvP match"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <p className="truncate text-xs font-medium text-ink-muted">{room.bankTitle}</p>
+                  {pvpModeMeta && (
+                    <Badge tone="blue" className="shrink-0">
+                      {pvpModeMeta.name}
+                    </Badge>
+                  )}
+                </div>
+                <p className="font-display text-sm font-bold text-ink">
+                  Round{" "}
+                  <span className="font-mono text-brand dark:text-[#93bce8]">
+                    {room.currentIndex + 1}
+                  </span>{" "}
+                  <span className="font-sans text-xs font-normal text-ink-muted">
+                    / {room.totalQuestions}
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-xs font-bold tabular-nums sm:text-sm ${
+                secondsLeft <= 5
+                  ? "border-[#b91c1c] bg-[#fef2f2] text-[#b91c1c] dark:border-[#991b1b] dark:bg-[#2d1215] dark:text-[#fca5a5]"
+                  : "border-line bg-subtle text-ink"
+              }`}
+            >
+              <Timer className="h-3.5 w-3.5" aria-hidden="true" />
+              {room.status === "BETTING"
+                ? `Bet: ${secondsLeft}s`
+                : room.status === "CHEST_PICK"
+                  ? `Pick: ${secondsLeft}s`
+                  : room.status === "IN_PROGRESS"
+                    ? `${secondsLeft}s`
+                    : `Next: ${secondsLeft}s`}
+            </span>
+          </div>
+          <div className="h-1 w-full bg-subtle">
+            <div
+              className="h-full bg-signal transition-all duration-300"
+              style={{ width: `${roundProgressPct}%` }}
+            />
+          </div>
+        </header>
+
+        <main className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-2.5 overflow-hidden px-3 py-2.5 sm:px-5 sm:py-3">
+          {error && (
+            <div
+              role="alert"
+              className="shrink-0 rounded-lg border border-[#fecaca] bg-[#fef2f2] px-3 py-1.5 text-xs text-[#991b1b] dark:border-[#7f1d1d] dark:bg-[#2d1215] dark:text-[#fca5a5]"
+            >
+              {error}
+            </div>
+          )}
+
+          {opponent?.connectionStatus === "DISCONNECTED" && (
+            <div className="flex shrink-0 items-center gap-2 rounded-lg border border-[#fde68a] bg-[#fffbeb] px-3 py-1.5 text-xs text-[#92400e] dark:border-[#78350f] dark:bg-[#2b200c] dark:text-[#fbbf24]">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                <strong>{opponent.displayName}</strong> disconnected. Holding match for 30s grace
+                window...
+              </span>
+            </div>
+          )}
+
+          <div className="grid min-h-0 flex-1 grid-cols-1 gap-2.5 lg:grid-cols-[290px_1fr] lg:items-center">
+            <aside className="flex min-h-0 flex-col gap-2.5">
+              <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">
+                {[me, opponent].map((p, idx) =>
+                  p ? (
+                    <div
+                      key={p.id}
+                      className={`rounded-xl border p-3 ${
+                        p.id === participantId
+                          ? "border-brand/40 bg-brand-soft/60"
+                          : "border-line bg-surface"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-semibold text-ink-muted">
+                            {p.id === participantId ? "You" : "Opponent"}
+                          </p>
+                          <p className="truncate font-display text-sm font-bold text-ink sm:text-base">
+                            {p.displayName}
+                          </p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="font-mono text-xl font-bold text-ink tabular-nums">
+                            {p.score}
+                          </p>
+                          <p className="inline-flex items-center justify-end gap-1 font-mono text-[11px] font-bold text-signal">
+                            <Flame className="h-3 w-3" aria-hidden="true" />
+                            {p.currentStreak}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-ink-secondary">
+                        <span
+                          className={`h-2 w-2 rounded-full ${
+                            room.roundAnswers.some((a) => a.participantId === p.id)
+                              ? "bg-[#15803d]"
+                              : "bg-signal"
+                          }`}
+                          aria-hidden="true"
+                        />
+                        {room.status === "BETTING"
+                          ? "Betting phase..."
+                          : room.status === "CHEST_PICK"
+                            ? "Heist bonus..."
+                            : room.roundAnswers.some((a) => a.participantId === p.id)
+                              ? "Answered"
+                              : idx === 0
+                                ? "Choosing..."
+                                : "Thinking..."}
+                      </div>
+                    </div>
+                  ) : null,
+                )}
+              </div>
+
+              {(room.status === "IN_PROGRESS" || room.status === "ROUND_FEEDBACK") && me && (
+                <>
+                  <div className="hidden lg:block">
+                    <SuperpowerBar
+                      state={me.superpowerState || createInitialSuperpowerState()}
+                      disabled={room.status !== "IN_PROGRESS" || Boolean(myAnswer)}
+                      compact
+                      orientation="vertical"
+                      onActivate={(power: SuperpowerKey) =>
+                        sendAction({ action: "superpower", power })
+                      }
+                    />
+                  </div>
+                  <div className="lg:hidden">
+                    <SuperpowerBar
+                      state={me.superpowerState || createInitialSuperpowerState()}
+                      disabled={room.status !== "IN_PROGRESS" || Boolean(myAnswer)}
+                      compact
+                      orientation="horizontal"
+                      onActivate={(power: SuperpowerKey) =>
+                        sendAction({ action: "superpower", power })
+                      }
+                    />
+                  </div>
+                </>
+              )}
+            </aside>
+
+            <section className="flex min-h-0 flex-col justify-center gap-2.5">
+              {(room.status === "BETTING" || room.status === "CHEST_PICK") && (
+                <PvpModePanels
+                  gameMode={gameMode}
+                  status={room.status}
+                  modeState={room.modeState}
+                  participantId={participantId}
+                  participants={room.participants}
+                  secondsLeft={secondsLeft}
+                  currentIndex={room.currentIndex}
+                  totalQuestions={room.totalQuestions}
+                  onPlaceBet={async (wager) => {
+                    await sendAction({ action: "place_bet", wager });
+                  }}
+                  onPickChest={async (chestIndex) => {
+                    await sendAction({ action: "pick_chest", chestIndex });
+                  }}
+                />
+              )}
+
+              {(room.status === "IN_PROGRESS" || room.status === "ROUND_FEEDBACK") &&
+                room.question && (
+                  <>
+                    <QuestionCard
+                      question={room.question}
+                      selectedIds={selectedIds}
+                      onToggleOption={handleToggleOption}
+                      onSubmit={handleSubmitAnswer}
+                      submitting={submitting}
+                      locked={room.status !== "IN_PROGRESS" || Boolean(myAnswer)}
+                      revealCorrectIds={room.reveal?.correctOptionIds ?? null}
+                      compact
+                    />
+
+                    {room.status === "IN_PROGRESS" && myAnswer && (
+                      <Card className="shrink-0 bg-subtle/60 p-3 text-xs font-medium text-ink-secondary sm:p-3 sm:text-sm">
+                        Answer locked! Waiting for opponent or round timer...
+                      </Card>
+                    )}
+
+                    {room.status === "ROUND_FEEDBACK" && room.reveal && (
+                      <Card className="shrink-0 border-brand/40 bg-brand-soft/60 p-3 sm:p-4">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="font-display text-base font-bold text-ink">
+                                Round Explanation
+                              </h3>
+                              {myAnswer && (
+                                <span className="rounded border border-line bg-surface px-2 py-0.5 font-mono text-[11px] font-semibold text-ink tabular-nums">
+                                  You: +{myAnswer.pointsAwarded} pts
+                                </span>
+                              )}
+                              {oppAnswer && (
+                                <span className="rounded border border-line bg-surface px-2 py-0.5 font-mono text-[11px] font-semibold text-ink-secondary tabular-nums">
+                                  {opponent?.displayName}: +{oppAnswer.pointsAwarded} pts
+                                </span>
+                              )}
+                            </div>
+                            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-secondary sm:text-sm">
+                              {room.reveal.explanation}
+                            </p>
+                            <PvpRoundModeSummary
+                              gameMode={gameMode}
+                              modeState={room.modeState}
+                              participants={room.participants}
+                            />
+                          </div>
+                          <Button
+                            onClick={() => sendAction({ action: "advance", markReady: true })}
+                            disabled={Boolean(me?.advanceReady)}
+                            size="md"
+                            className="shrink-0"
+                          >
+                            {me?.advanceReady ? "Waiting..." : "Next Question"}
+                            <ArrowRight className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </Card>
+                    )}
+                  </>
+                )}
+            </section>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8 space-y-5">
@@ -340,10 +623,13 @@ export default function PvpRoomPage() {
         <Card className="shadow-sm">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <Badge tone="signal">
-                <Swords className="h-3.5 w-3.5" aria-hidden="true" />
-                PvP Lobby
-              </Badge>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone="signal">
+                  <Swords className="h-3.5 w-3.5" aria-hidden="true" />
+                  PvP Lobby
+                </Badge>
+                {pvpModeMeta && <Badge tone="blue">{pvpModeMeta.name}</Badge>}
+              </div>
               <h1 className="mt-2.5 font-display text-2xl font-bold text-ink sm:text-3xl">
                 {room.bankTitle}
               </h1>
@@ -420,147 +706,6 @@ export default function PvpRoomPage() {
             )}
           </div>
         </Card>
-      )}
-
-      {(room.status === "IN_PROGRESS" || room.status === "ROUND_FEEDBACK") && room.question && (
-        <>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {[me, opponent].map((p, idx) =>
-              p ? (
-                <div
-                  key={p.id}
-                  className={`rounded-xl border p-4 ${
-                    p.id === participantId
-                      ? "border-brand/40 bg-brand-soft/60"
-                      : "border-line bg-surface"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <p className="text-xs font-semibold text-ink-muted">
-                        {p.id === participantId ? "You" : "Opponent"}
-                      </p>
-                      <p className="font-display text-lg font-bold text-ink">{p.displayName}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-mono text-2xl font-bold text-ink tabular-nums">
-                        {p.score}
-                      </p>
-                      <p className="inline-flex items-center justify-end gap-1 font-mono text-xs font-bold text-signal">
-                        <Flame className="h-3.5 w-3.5" aria-hidden="true" />
-                        {p.currentStreak}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="mt-2.5 flex items-center gap-1.5 text-xs font-medium text-ink-secondary">
-                    <span
-                      className={`h-2 w-2 rounded-full ${
-                        room.roundAnswers.some((a) => a.participantId === p.id)
-                          ? "bg-[#15803d]"
-                          : "bg-signal"
-                      }`}
-                      aria-hidden="true"
-                    />
-                    {room.roundAnswers.some((a) => a.participantId === p.id)
-                      ? "Answered this round"
-                      : idx === 0
-                        ? "Choosing answer..."
-                        : "Opponent thinking..."}
-                  </div>
-                </div>
-              ) : null,
-            )}
-          </div>
-
-          <div className="rounded-xl border border-line bg-surface p-4">
-            <div className="flex items-center justify-between gap-3">
-              <span className="font-display text-sm font-bold text-ink">
-                Round{" "}
-                <span className="font-mono text-brand dark:text-[#93bce8]">
-                  {room.currentIndex + 1}
-                </span>{" "}
-                <span className="font-sans font-normal text-ink-muted">
-                  of {room.totalQuestions}
-                </span>
-              </span>
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 font-mono text-sm font-bold tabular-nums ${
-                  secondsLeft <= 5
-                    ? "border-[#b91c1c] bg-[#fef2f2] text-[#b91c1c] dark:border-[#991b1b] dark:bg-[#2d1215] dark:text-[#fca5a5]"
-                    : "border-line bg-subtle text-ink"
-                }`}
-              >
-                <Timer className="h-3.5 w-3.5" aria-hidden="true" />
-                {room.status === "IN_PROGRESS"
-                  ? `${secondsLeft}s remaining`
-                  : `Next round in ${secondsLeft}s`}
-              </span>
-            </div>
-            <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-subtle">
-              <div
-                className="h-full rounded-full bg-signal transition-all duration-300"
-                style={{ width: `${roundProgressPct}%` }}
-              />
-            </div>
-          </div>
-
-          {me && (
-            <SuperpowerBar
-              state={me.superpowerState || createInitialSuperpowerState()}
-              disabled={room.status !== "IN_PROGRESS" || Boolean(myAnswer)}
-              onActivate={(power: SuperpowerKey) => sendAction({ action: "superpower", power })}
-            />
-          )}
-
-          <QuestionCard
-            question={room.question}
-            selectedIds={selectedIds}
-            onToggleOption={handleToggleOption}
-            onSubmit={handleSubmitAnswer}
-            submitting={submitting}
-            locked={room.status !== "IN_PROGRESS" || Boolean(myAnswer)}
-            revealCorrectIds={room.reveal?.correctOptionIds ?? null}
-          />
-
-          {room.status === "IN_PROGRESS" && myAnswer && (
-            <Card className="bg-subtle/60 text-sm font-medium text-ink-secondary">
-              Answer locked! Waiting for opponent or round timer...
-            </Card>
-          )}
-
-          {room.status === "ROUND_FEEDBACK" && room.reveal && (
-            <Card className="border-brand/40 bg-brand-soft/60">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <h3 className="font-display text-lg font-bold text-ink">Round Explanation</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-ink-secondary">
-                    {room.reveal.explanation}
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-2.5 font-mono text-xs font-semibold">
-                    {myAnswer && (
-                      <span className="rounded-md border border-line bg-surface px-2.5 py-1 text-ink tabular-nums">
-                        You: +{myAnswer.pointsAwarded} pts
-                      </span>
-                    )}
-                    {oppAnswer && (
-                      <span className="rounded-md border border-line bg-surface px-2.5 py-1 text-ink-secondary tabular-nums">
-                        {opponent?.displayName}: +{oppAnswer.pointsAwarded} pts
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <Button
-                  onClick={() => sendAction({ action: "advance", markReady: true })}
-                  disabled={Boolean(me?.advanceReady)}
-                  className="shrink-0"
-                >
-                  {me?.advanceReady ? "Waiting..." : "Next Question"}
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </div>
-            </Card>
-          )}
-        </>
       )}
 
       {(room.status === "COMPLETED" || room.status === "CANCELLED") && (

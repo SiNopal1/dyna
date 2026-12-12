@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { Award, BookOpen, CheckCircle2, Flame, RotateCcw, UserPlus, XCircle } from "lucide-react";
 import { getOrCreateGuestToken } from "@/lib/guestToken";
 import { calculateLevelProgress } from "@/lib/game-engine/progression";
+import { SINGLE_PLAYER_MODES, type SinglePlayerModeKey } from "@/lib/game-engine/modes";
 import { Badge, Card } from "@/components/ui/Card";
 import { Pagination } from "@/components/ui/Pagination";
 
@@ -27,6 +28,17 @@ interface SessionResultsData {
   sessionId: string;
   bankId: string;
   bankTitle: string;
+  gameMode?: SinglePlayerModeKey;
+  modeState?: {
+    outcome?: "PLAYING" | "WON" | "LOST";
+    bossName?: string;
+    bossHp?: number;
+    maxBossHp?: number;
+    hullIntegrity?: number;
+    waterLevel?: number;
+    netWorth?: number;
+    targetCoins?: number;
+  };
   isGuest: boolean;
   totalScore: number;
   totalQuestions: number;
@@ -87,6 +99,8 @@ export default function ResultsPage() {
 
   const needsReview = data.answers.filter((a) => !a.isCorrect);
   const levelProgress = data.profile ? calculateLevelProgress(data.profile.totalXp) : null;
+  const modeMeta = SINGLE_PLAYER_MODES.find((m) => m.key === data.gameMode);
+  const modeOutcome = data.modeState?.outcome;
   const totalPages = Math.max(1, Math.ceil(data.answers.length / REVIEW_PAGE_SIZE));
   const pagedAnswers = data.answers.slice(
     (page - 1) * REVIEW_PAGE_SIZE,
@@ -98,7 +112,14 @@ export default function ResultsPage() {
       <Card className="shadow-sm">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <Badge tone="emerald">Session Complete</Badge>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone="emerald">Session Complete</Badge>
+              {data.gameMode && data.gameMode !== "CLASSIC" && modeMeta && (
+                <Badge tone="blue">{modeMeta.name}</Badge>
+              )}
+              {modeOutcome === "WON" && <Badge tone="emerald">Victory (+25 Bonus XP)</Badge>}
+              {modeOutcome === "LOST" && <Badge tone="red">Defeat</Badge>}
+            </div>
             <h1 className="mt-2.5 font-display text-2xl font-bold text-ink sm:text-3xl">
               {data.bankTitle}
             </h1>
