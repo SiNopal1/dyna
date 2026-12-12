@@ -96,51 +96,6 @@ export async function POST(
     );
   }
 
-  // Upsert all keywords & link question_tags
-  const allKeywords = [...new Set(toInsert.flatMap((q) => q.keywords))];
-  if (allKeywords.length > 0) {
-    const { data: tags } = await supabase
-      .from("tags")
-      .upsert(
-        allKeywords.map((slug) => ({ slug, display_name: slug })),
-        { onConflict: "slug" },
-      )
-      .select("id, slug");
-
-    if (tags && tags.length > 0) {
-      const slugToId = new Map(tags.map((t) => [t.slug, t.id]));
-      const tagRows: Array<{ question_id: string; tag_id: string }> = [];
-      insertedQuestions.forEach((iq, idx) => {
-        for (const kw of toInsert[idx].keywords) {
-          const tid = slugToId.get(kw);
-          if (tid) tagRows.push({ question_id: iq.id, tag_id: tid });
-        }
-      });
-      if (tagRows.length > 0) {
-        await supabase.from("question_tags").insert(tagRows);
-      }
-    }
-  }
-
-  // Merge bank-level keywords if provided
-  if (validation.bankMeta && validation.bankMeta.keywords.length > 0) {
-    const { data: bankTags } = await supabase
-      .from("tags")
-      .upsert(
-        validation.bankMeta.keywords.map((slug) => ({ slug, display_name: slug })),
-        { onConflict: "slug" },
-      )
-      .select("id");
-    if (bankTags && bankTags.length > 0) {
-      await supabase
-        .from("question_bank_tags")
-        .upsert(
-          bankTags.map((t) => ({ bank_id: bankId, tag_id: t.id })),
-          { onConflict: "bank_id,tag_id" },
-        );
-    }
-  }
-
   return NextResponse.json({
     importedCount: insertedQuestions.length,
     skippedCount: validation.questions.length - toInsert.length,

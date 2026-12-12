@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   computeFastHash,
-  normalizeKeyword,
   normalizePromptForHash,
 } from "@/lib/game-engine/questionImportSchema";
 import { QuestionPayloadSchema, validateQuestionDomain } from "@/lib/questionValidation";
@@ -43,7 +42,7 @@ export async function POST(
   const domainError = validateQuestionDomain(parsed.data);
   if (domainError) return NextResponse.json({ error: domainError }, { status: 400 });
 
-  const { type, prompt, options, correctOptionIds, explanation, difficulty, keywords } = parsed.data;
+  const { type, prompt, options, correctOptionIds, explanation, difficulty } = parsed.data;
   const contentHash = computeFastHash(normalizePromptForHash(type, prompt));
 
   const { data: question, error } = await supabase
@@ -64,22 +63,6 @@ export async function POST(
 
   if (error || !question) {
     return NextResponse.json({ error: error?.message || "Failed to create question" }, { status: 500 });
-  }
-
-  const cleanKeywords = [...new Set(keywords.map(normalizeKeyword).filter(Boolean))];
-  if (cleanKeywords.length > 0) {
-    const { data: tags } = await supabase
-      .from("tags")
-      .upsert(
-        cleanKeywords.map((slug) => ({ slug, display_name: slug })),
-        { onConflict: "slug" },
-      )
-      .select("id");
-    if (tags && tags.length > 0) {
-      await supabase
-        .from("question_tags")
-        .insert(tags.map((t) => ({ question_id: question.id, tag_id: t.id })));
-    }
   }
 
   return NextResponse.json({ id: question.id }, { status: 201 });

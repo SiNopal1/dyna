@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   computeFastHash,
-  normalizeKeyword,
   normalizePromptForHash,
 } from "@/lib/game-engine/questionImportSchema";
 import { QuestionPayloadSchema, validateQuestionDomain } from "@/lib/questionValidation";
@@ -30,17 +29,13 @@ export async function GET(
 
   const { data: question } = await supabase
     .from("questions")
-    .select("id, type, prompt, options, correct_option_ids, explanation, difficulty, question_tags(tags(display_name))")
+    .select("id, type, prompt, options, correct_option_ids, explanation, difficulty")
     .eq("id", qid)
     .eq("bank_id", bankId)
     .single();
 
   if (!question) return NextResponse.json({ error: "Question not found" }, { status: 404 });
 
-  const qt =
-    (question.question_tags as unknown as Array<{
-      tags: { display_name: string } | { display_name: string }[] | null;
-    }>) || [];
   return NextResponse.json({
     id: question.id,
     type: question.type,
@@ -49,9 +44,6 @@ export async function GET(
     correctOptionIds: question.correct_option_ids,
     explanation: question.explanation,
     difficulty: question.difficulty,
-    keywords: qt
-      .flatMap((x) => (Array.isArray(x.tags) ? x.tags : x.tags ? [x.tags] : []))
-      .map((t) => t.display_name),
   });
 }
 
@@ -91,7 +83,7 @@ export async function PATCH(
   const domainError = validateQuestionDomain(parsed.data);
   if (domainError) return NextResponse.json({ error: domainError }, { status: 400 });
 
-  const { type, prompt, options, correctOptionIds, explanation, difficulty, keywords } = parsed.data;
+  const { type, prompt, options, correctOptionIds, explanation, difficulty } = parsed.data;
   const contentHash = computeFastHash(normalizePromptForHash(type, prompt));
 
   const { error } = await supabase
@@ -110,23 +102,6 @@ export async function PATCH(
     .eq("bank_id", bankId);
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-
-  await supabase.from("question_tags").delete().eq("question_id", qid);
-  const cleanKeywords = [...new Set(keywords.map(normalizeKeyword).filter(Boolean))];
-  if (cleanKeywords.length > 0) {
-    const { data: tags } = await supabase
-      .from("tags")
-      .upsert(
-        cleanKeywords.map((slug) => ({ slug, display_name: slug })),
-        { onConflict: "slug" },
-      )
-      .select("id");
-    if (tags && tags.length > 0) {
-      await supabase
-        .from("question_tags")
-        .insert(tags.map((t) => ({ question_id: qid, tag_id: t.id })));
-    }
-  }
 
   return NextResponse.json({ ok: true });
 }

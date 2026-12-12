@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowRight, CheckCircle2, Flame, Info, XCircle } from "lucide-react";
+import { ArrowRight, CheckCircle2, Flame, Info, Timer, Trophy, XCircle } from "lucide-react";
 import { getOrCreateGuestToken } from "@/lib/guestToken";
 import type { SuperpowerKey, SuperpowerState } from "@/lib/game-engine/gameConfig";
 import { createInitialSuperpowerState } from "@/lib/game-engine/superpowers";
@@ -131,7 +131,19 @@ export default function SinglePlayerSessionPage() {
     }
   }, [question, submitting, feedback, sessionId, selectedIds]);
 
-  // Auto-submit when countdown hits 0
+  const handleAdvance = useCallback(() => {
+    if (!feedback) return;
+    if (feedback.completed || !feedback.nextQuestion) {
+      router.push(`/results/${sessionId}`);
+      return;
+    }
+    setQuestion(feedback.nextQuestion);
+    setCurrentIndex((i) => i + 1);
+    setSelectedIds([]);
+    setFeedback(null);
+    setSecondsLeft(timeLimitSec > 0 ? timeLimitSec : null);
+  }, [feedback, router, sessionId, timeLimitSec]);
+
   useEffect(() => {
     if (secondsLeft === 0 && !feedback && !submitting && question) {
       handleSubmit();
@@ -149,10 +161,16 @@ export default function SinglePlayerSessionPage() {
     }
   }
 
-  // Keyboard shortcuts 1-8 and Enter
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (!question || feedback) return;
+      if (!question) return;
+      if (feedback) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          handleAdvance();
+        }
+        return;
+      }
       const num = Number(e.key);
       if (num >= 1 && num <= question.options.length) {
         handleToggleOption(question.options[num - 1].id);
@@ -164,7 +182,7 @@ export default function SinglePlayerSessionPage() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [question, feedback, selectedIds, handleSubmit]);
+  }, [question, feedback, selectedIds, handleSubmit, handleAdvance]);
 
   async function handleActivateSuperpower(power: SuperpowerKey) {
     setError(null);
@@ -182,28 +200,23 @@ export default function SinglePlayerSessionPage() {
     setSuperpowerState(json.superpowerState);
   }
 
-  function handleAdvance() {
-    if (!feedback) return;
-    if (feedback.completed || !feedback.nextQuestion) {
-      router.push(`/results/${sessionId}`);
-      return;
-    }
-    setQuestion(feedback.nextQuestion);
-    setCurrentIndex((i) => i + 1);
-    setSelectedIds([]);
-    setFeedback(null);
-    setSecondsLeft(timeLimitSec > 0 ? timeLimitSec : null);
-  }
-
   if (loading) {
-    return <div className="mx-auto max-w-3xl px-4 py-12 text-sm text-slate-600">Loading quiz...</div>;
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-12">
+        <Card className="py-10 text-center text-sm text-ink-secondary">
+          Loading quiz session...
+        </Card>
+      </div>
+    );
   }
 
   if (!question) {
     return (
       <div className="mx-auto max-w-xl px-4 py-12">
         <Card>
-          <p className="text-sm text-red-700">{error || "Question unavailable."}</p>
+          <p className="text-sm text-[#b91c1c] dark:text-[#fca5a5]">
+            {error || "Question unavailable."}
+          </p>
         </Card>
       </div>
     );
@@ -213,49 +226,55 @@ export default function SinglePlayerSessionPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            {bankTitle}
-          </p>
-          <p className="text-sm font-bold text-slate-900">
-            Question {currentIndex + 1} of {totalQuestions}
-          </p>
-        </div>
+      <div className="rounded-xl border border-line bg-surface p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate text-xs font-medium text-ink-muted">{bankTitle}</p>
+            <p className="font-display text-base font-bold text-ink">
+              Question{" "}
+              <span className="font-mono text-brand dark:text-[#93bce8]">{currentIndex + 1}</span>{" "}
+              <span className="font-sans text-sm font-normal text-ink-muted">
+                of {totalQuestions}
+              </span>
+            </p>
+          </div>
 
-        <div className="flex items-center gap-3">
-          {secondsLeft !== null && (
-            <div
-              className={`rounded-lg border px-3 py-1.5 font-mono text-sm font-bold ${
-                secondsLeft <= 5
-                  ? "border-red-300 bg-red-50 text-red-800"
-                  : "border-slate-200 bg-white text-slate-800"
-              }`}
-            >
-              {secondsLeft}s
+          <div className="flex items-center gap-2">
+            {secondsLeft !== null && (
+              <div
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-sm font-bold tabular-nums ${
+                  secondsLeft <= 5
+                    ? "border-[#b91c1c] bg-[#fef2f2] text-[#b91c1c] dark:border-[#991b1b] dark:bg-[#2d1215] dark:text-[#fca5a5]"
+                    : "border-line bg-subtle text-ink"
+                }`}
+              >
+                <Timer className="h-3.5 w-3.5" aria-hidden="true" />
+                {secondsLeft}s
+              </div>
+            )}
+            <div className="inline-flex items-center gap-1 rounded-lg border border-signal/30 bg-signal-soft px-3 py-1.5 font-mono text-sm font-bold text-signal tabular-nums">
+              <Flame className="h-4 w-4" aria-hidden="true" />
+              {streak}
             </div>
-          )}
-          <div className="flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm font-bold text-amber-900">
-            <Flame className="h-4 w-4 text-amber-600" aria-hidden="true" />
-            {streak}
-          </div>
-          <div className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-mono text-sm font-bold text-slate-900">
-            {totalScore} pts
+            <div className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-subtle px-3 py-1.5 font-mono text-sm font-bold text-ink tabular-nums">
+              <Trophy className="h-3.5 w-3.5 text-brand dark:text-[#93bce8]" aria-hidden="true" />
+              {totalScore}
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
-        <div
-          className="h-full rounded-full bg-blue-700 transition-all"
-          style={{ width: `${progressPct}%` }}
-        />
+        <div className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-subtle">
+          <div
+            className="h-full rounded-full bg-brand transition-all duration-300"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
       </div>
 
       {error && (
         <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
+          className="rounded-lg border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-sm text-[#991b1b] dark:border-[#7f1d1d] dark:bg-[#2d1215] dark:text-[#fca5a5]"
         >
           {error}
         </div>
@@ -281,46 +300,46 @@ export default function SinglePlayerSessionPage() {
         <Card
           className={
             feedback.isCorrect
-              ? "border-emerald-300 bg-emerald-50/70"
+              ? "border-[#15803d] bg-[#ecfdf3] dark:border-[#166534] dark:bg-[#0f291c]"
               : feedback.isPartial
-                ? "border-amber-300 bg-amber-50/70"
-                : "border-red-300 bg-red-50/70"
+                ? "border-[#d97706] bg-[#fffbeb] dark:border-[#78350f] dark:bg-[#2b200c]"
+                : "border-[#b91c1c] bg-[#fef2f2] dark:border-[#7f1d1d] dark:bg-[#2d1215]"
           }
         >
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex items-start gap-2.5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex items-start gap-3">
               {feedback.isCorrect ? (
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+                <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-[#15803d] dark:text-[#4ade80]" />
               ) : feedback.isPartial ? (
-                <Info className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+                <Info className="mt-0.5 h-6 w-6 shrink-0 text-[#b45309] dark:text-[#fbbf24]" />
               ) : (
-                <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-700" />
+                <XCircle className="mt-0.5 h-6 w-6 shrink-0 text-[#b91c1c] dark:text-[#fca5a5]" />
               )}
               <div>
-                <h3 className="text-base font-bold text-slate-950">
+                <h3 className="font-display text-lg font-bold text-ink">
                   {feedback.isCorrect
                     ? "Correct!"
                     : feedback.isPartial
                       ? `Partially Correct (${Math.round(feedback.correctnessRatio * 100)}%)`
                       : "Incorrect"}
                 </h3>
-                <p className="mt-1 text-sm leading-relaxed text-slate-800">
+                <p className="mt-1 text-sm leading-relaxed text-ink-secondary">
                   {feedback.explanation}
                 </p>
-                <div className="mt-2.5 flex flex-wrap gap-2 font-mono text-xs text-slate-700">
-                  <span className="rounded bg-white/80 px-2 py-0.5">
+                <div className="mt-3 flex flex-wrap gap-2 font-mono text-xs font-semibold">
+                  <span className="rounded-md border border-line bg-surface px-2.5 py-1 text-ink tabular-nums">
                     +{feedback.pointsAwarded} pts
                   </span>
                   {feedback.speedBonus > 0 && (
-                    <span className="rounded bg-white/80 px-2 py-0.5">
+                    <span className="rounded-md border border-line bg-surface px-2.5 py-1 text-[#15803d] dark:text-[#4ade80] tabular-nums">
                       Speed +{feedback.speedBonus}
                     </span>
                   )}
-                  <span className="rounded bg-white/80 px-2 py-0.5">
+                  <span className="rounded-md border border-line bg-surface px-2.5 py-1 text-ink-secondary tabular-nums">
                     Streak ×{feedback.streakMultiplier.toFixed(1)}
                   </span>
                   {feedback.superpowerMultiplier > 1 && (
-                    <span className="rounded bg-amber-200 px-2 py-0.5 font-bold text-amber-950">
+                    <span className="rounded-md border border-signal/40 bg-signal-soft px-2.5 py-1 font-bold text-signal tabular-nums">
                       Power ×{feedback.superpowerMultiplier}
                     </span>
                   )}

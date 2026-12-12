@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { AlertCircle, CheckCircle2, FileJson, Sparkles, Upload } from "lucide-react";
+import { AlertCircle, ArrowLeft, CheckCircle2, FileCode2, FileJson, Upload } from "lucide-react";
 import { Badge, Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Pagination } from "@/components/ui/Pagination";
@@ -97,22 +97,23 @@ export default function ImportJsonPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href={`/banks/${bankId}`}
-          className="text-sm font-medium text-slate-600 hover:text-slate-900"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-secondary transition-colors hover:text-ink"
         >
-          ← Back to Question Bank
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Back to Question Bank
         </Link>
         <Link
           href="/ai-skill"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700 hover:underline"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline dark:text-[#93bce8]"
         >
-          <Sparkles className="h-4 w-4" />
+          <FileCode2 className="h-4 w-4" aria-hidden="true" />
           Need the AI Skill?
         </Link>
       </div>
 
       <Card className="mt-4">
-        <h1 className="text-2xl font-bold text-slate-950">Import Questions from JSON</h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <h1 className="font-display text-2xl font-bold text-ink">Import Questions from JSON</h1>
+        <p className="mt-1 text-sm text-ink-secondary">
           Upload or paste JSON generated with Dyna&apos;s AI Skill (Schema v1.0.0). We validate
           every field and show an interactive preview before saving.
         </p>
@@ -120,13 +121,15 @@ export default function ImportJsonPage() {
         <div className="mt-5">
           <label
             htmlFor="json-file"
-            className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-6 py-8 text-center hover:border-blue-500 hover:bg-blue-50/40"
+            className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-line-strong bg-subtle/40 px-6 py-8 text-center transition-colors hover:border-brand hover:bg-brand-soft/40"
           >
-            <Upload className="h-6 w-6 text-slate-500" aria-hidden="true" />
-            <span className="mt-2 text-sm font-semibold text-slate-900">
+            <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-line bg-surface text-brand dark:text-[#93bce8]">
+              <Upload className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <span className="mt-3 text-sm font-semibold text-ink">
               {fileName ? `Selected: ${fileName}` : "Choose a .json file to upload"}
             </span>
-            <span className="mt-1 text-xs text-slate-500">Max 2 MB · Up to 200 questions</span>
+            <span className="mt-1 text-xs text-ink-muted">Max 2 MB · Up to 200 questions</span>
             <input
               id="json-file"
               type="file"
@@ -137,8 +140,8 @@ export default function ImportJsonPage() {
           </label>
         </div>
 
-        <div className="mt-4">
-          <label htmlFor="raw-json" className="block text-sm font-medium text-slate-800">
+        <div className="mt-5">
+          <label htmlFor="raw-json" className="block text-sm font-semibold text-ink">
             Or paste JSON directly
           </label>
           <textarea
@@ -150,17 +153,17 @@ export default function ImportJsonPage() {
               setValidation(null);
             }}
             placeholder='{"schemaVersion": "1.0.0", "questions": [...]}'
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 p-3 font-mono text-xs text-slate-900"
+            className="dyna-input mt-1.5 bg-subtle/50 p-3.5 font-mono text-xs"
           />
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <label className="flex items-center gap-2 text-sm text-ink-secondary">
             <input
               type="checkbox"
               checked={skipDuplicates}
               onChange={(e) => setSkipDuplicates(e.target.checked)}
-              className="h-4 w-4 accent-blue-700"
+              className="h-4 w-4 accent-brand"
             />
             Skip duplicate questions (already in bank or repeated in file)
           </label>
@@ -175,26 +178,31 @@ export default function ImportJsonPage() {
       {error && (
         <div
           role="alert"
-          className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+          className="mt-4 rounded-lg border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-sm text-[#991b1b] dark:border-[#7f1d1d] dark:bg-[#2d1215] dark:text-[#fca5a5]"
         >
           {error}
         </div>
       )}
 
       {validation && !validation.valid && (
-        <Card className="mt-6 border-red-200 bg-red-50/50">
-          <div className="flex items-center gap-2 text-red-800">
+        <Card className="mt-6 border-[#fecaca] bg-[#fef2f2] dark:border-[#7f1d1d] dark:bg-[#2d1215]">
+          <div className="flex items-center gap-2 text-[#b91c1c] dark:text-[#fca5a5]">
             <AlertCircle className="h-5 w-5" aria-hidden="true" />
-            <h2 className="text-base font-bold">
+            <h2 className="font-display text-base font-bold">
               Validation Failed ({validation.errors.length} issue
               {validation.errors.length === 1 ? "" : "s"})
             </h2>
           </div>
           <ul className="mt-3 space-y-2 text-sm">
             {validation.errors.map((err, i) => (
-              <li key={i} className="rounded-md border border-red-200 bg-white px-3 py-2">
-                <code className="font-mono text-xs font-semibold text-red-700">{err.path}</code>
-                <p className="mt-0.5 text-slate-800">{err.message}</p>
+              <li
+                key={i}
+                className="rounded-lg border border-[#fecaca] bg-surface px-3.5 py-2.5 dark:border-[#7f1d1d]"
+              >
+                <code className="font-mono text-xs font-semibold text-[#b91c1c] dark:text-[#fca5a5]">
+                  {err.path}
+                </code>
+                <p className="mt-0.5 text-ink">{err.message}</p>
               </li>
             ))}
           </ul>
@@ -203,16 +211,16 @@ export default function ImportJsonPage() {
 
       {validation && validation.valid && (
         <Card className="mt-6">
-          <div className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <div className="flex items-center gap-2 text-emerald-800">
+              <div className="flex items-center gap-2 text-[#15803d] dark:text-[#4ade80]">
                 <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-                <h2 className="text-lg font-bold">
+                <h2 className="font-display text-lg font-bold">
                   Import Preview ({previewQuestions.length} valid questions)
                 </h2>
               </div>
               {validation.duplicateCount > 0 && (
-                <p className="mt-1 text-xs text-amber-800">
+                <p className="mt-1 text-xs text-[#92400e] dark:text-[#fbbf24]">
                   {validation.duplicateCount} duplicate(s) detected.{" "}
                   {skipDuplicates
                     ? `${importableCount} new question(s) will be added.`
@@ -221,10 +229,7 @@ export default function ImportJsonPage() {
               )}
             </div>
 
-            <Button
-              onClick={handleConfirmImport}
-              disabled={importing || importableCount === 0}
-            >
+            <Button onClick={handleConfirmImport} disabled={importing || importableCount === 0}>
               {importing
                 ? "Importing..."
                 : `Confirm Import (${importableCount} question${importableCount === 1 ? "" : "s"})`}
@@ -235,10 +240,10 @@ export default function ImportJsonPage() {
             {pagedQuestions.map((q) => (
               <div
                 key={q.index}
-                className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm"
+                className="rounded-lg border border-line bg-subtle/40 p-4 text-sm"
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-semibold text-slate-500">
+                  <span className="font-mono text-xs font-bold text-ink-muted">
                     #{q.index + 1}
                   </span>
                   <Badge tone="blue">{q.type.replace("_", " ")}</Badge>
@@ -249,29 +254,29 @@ export default function ImportJsonPage() {
                     </Badge>
                   )}
                 </div>
-                <p className="mt-2 font-semibold text-slate-900">{q.prompt}</p>
-                <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+                <p className="mt-2 font-semibold text-ink">{q.prompt}</p>
+                <div className="mt-2.5 grid gap-1.5 sm:grid-cols-2">
                   {q.options.map((opt) => (
                     <div
                       key={opt.id}
-                      className={`rounded border px-2.5 py-1 text-xs ${
+                      className={`rounded-md border px-2.5 py-1.5 text-xs ${
                         q.correctOptionIds.includes(opt.id)
-                          ? "border-emerald-300 bg-emerald-50 font-semibold text-emerald-900"
-                          : "border-slate-200 bg-white text-slate-700"
+                          ? "border-[#bbf7d0] bg-[#ecfdf3] font-semibold text-[#14532d] dark:border-[#166534] dark:bg-[#0f291c] dark:text-[#bbf7d0]"
+                          : "border-line bg-surface text-ink-secondary"
                       }`}
                     >
-                      <span className="font-mono uppercase">{opt.id}.</span> {opt.text}
+                      <span className="font-mono font-bold uppercase">{opt.id}.</span> {opt.text}
                     </div>
                   ))}
                 </div>
-                <p className="mt-2 text-xs text-slate-600">
-                  <strong className="text-slate-800">Explanation:</strong> {q.explanation}
+                <p className="mt-2.5 text-xs text-ink-secondary">
+                  <strong className="text-ink">Explanation:</strong> {q.explanation}
                 </p>
               </div>
             ))}
           </div>
 
-          <div className="mt-4">
+          <div className="mt-5">
             <Pagination
               page={previewPage}
               totalPages={totalPreviewPages}

@@ -15,7 +15,6 @@ export interface QuestionFormInitialData {
   correctOptionIds: string[];
   explanation: string;
   difficulty: "EASY" | "MEDIUM" | "HARD" | "";
-  keywords: string[];
 }
 
 const DEFAULT_MC_OPTIONS = [
@@ -52,7 +51,6 @@ export function QuestionEditorForm({
   const [difficulty, setDifficulty] = useState<"EASY" | "MEDIUM" | "HARD" | "">(
     initial?.difficulty ?? "",
   );
-  const [keywordsText, setKeywordsText] = useState((initial?.keywords ?? []).join(", "));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -110,10 +108,6 @@ export function QuestionEditorForm({
         correctOptionIds: correctIds,
         explanation,
         difficulty: difficulty || null,
-        keywords: keywordsText
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
       };
 
       const endpoint = isEdit
@@ -141,27 +135,27 @@ export function QuestionEditorForm({
   }
 
   return (
-    <Card className="mt-4">
-      <h1 className="text-2xl font-bold text-slate-950">
+    <Card className="mt-4 shadow-sm">
+      <h1 className="font-display text-2xl font-bold text-ink">
         {isEdit ? "Edit Question" : "Add Question"}
       </h1>
-      <p className="mt-1 text-sm text-slate-600">
+      <p className="mt-1 text-sm text-ink-secondary">
         Every question requires a clear explanation to reinforce conceptual understanding.
       </p>
 
       {error && (
         <div
           role="alert"
-          className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
+          className="mt-4 rounded-lg border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-sm text-[#991b1b] dark:border-[#7f1d1d] dark:bg-[#2d1215] dark:text-[#fca5a5]"
         >
           {error}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="mt-5 space-y-5">
+      <form onSubmit={handleSubmit} className="mt-6 space-y-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="q-type" className="block text-sm font-medium text-slate-800">
+            <label htmlFor="q-type" className="block text-sm font-semibold text-ink">
               Question Type
             </label>
             <select
@@ -172,7 +166,7 @@ export function QuestionEditorForm({
                   e.target.value as "MULTIPLE_CHOICE" | "MULTIPLE_SELECTION" | "TRUE_FALSE",
                 )
               }
-              className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
+              className="dyna-input mt-1.5 min-h-11 px-3"
             >
               <option value="MULTIPLE_CHOICE">Multiple Choice (1 correct)</option>
               <option value="MULTIPLE_SELECTION">Multiple Selection (2+ correct)</option>
@@ -181,14 +175,14 @@ export function QuestionEditorForm({
           </div>
 
           <div>
-            <label htmlFor="q-diff" className="block text-sm font-medium text-slate-800">
-              Difficulty (optional)
+            <label htmlFor="q-diff" className="block text-sm font-semibold text-ink">
+              Difficulty <span className="font-normal text-ink-muted">(optional)</span>
             </label>
             <select
               id="q-diff"
               value={difficulty}
               onChange={(e) => setDifficulty(e.target.value as "EASY" | "MEDIUM" | "HARD" | "")}
-              className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
+              className="dyna-input mt-1.5 min-h-11 px-3"
             >
               <option value="">Unspecified (Standard 100 pts)</option>
               <option value="EASY">Easy (1.0x base)</option>
@@ -199,8 +193,8 @@ export function QuestionEditorForm({
         </div>
 
         <div>
-          <label htmlFor="q-prompt" className="block text-sm font-medium text-slate-800">
-            Question Prompt <span className="text-red-600">*</span>
+          <label htmlFor="q-prompt" className="block text-sm font-semibold text-ink">
+            Question Prompt <span className="text-[#b91c1c]">*</span>
           </label>
           <textarea
             id="q-prompt"
@@ -209,32 +203,32 @@ export function QuestionEditorForm({
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             placeholder="Write a clear, unambiguous academic question..."
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="dyna-input mt-1.5 px-3.5 py-2.5"
           />
         </div>
 
         <div>
           <div className="flex items-center justify-between">
-            <label className="block text-sm font-medium text-slate-800">
-              Answer Options &amp; Correct Key <span className="text-red-600">*</span>
+            <label className="block text-sm font-semibold text-ink">
+              Answer Options &amp; Correct Key <span className="text-[#b91c1c]">*</span>
             </label>
             {type !== "TRUE_FALSE" && options.length < 8 && (
               <button
                 type="button"
                 onClick={addOption}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline dark:text-[#93bce8]"
               >
                 <Plus className="h-3.5 w-3.5" /> Add option
               </button>
             )}
           </div>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="mt-0.5 text-xs text-ink-muted">
             {type === "MULTIPLE_SELECTION"
               ? "Check all correct answers (leave at least one distractor unchecked)."
               : "Select the single correct answer."}
           </p>
 
-          <div className="mt-2.5 space-y-2.5">
+          <div className="mt-3 space-y-2.5">
             {options.map((opt, idx) => {
               const checked = correctIds.includes(opt.id);
               return (
@@ -245,9 +239,9 @@ export function QuestionEditorForm({
                     checked={checked}
                     onChange={() => toggleCorrect(opt.id)}
                     aria-label={`Mark option ${opt.id} as correct`}
-                    className="h-5 w-5 accent-blue-700 cursor-pointer"
+                    className="h-5 w-5 accent-brand"
                   />
-                  <span className="w-8 font-mono text-xs font-semibold uppercase text-slate-500">
+                  <span className="w-8 font-mono text-xs font-bold uppercase text-ink-muted">
                     {opt.id}
                   </span>
                   <input
@@ -261,9 +255,9 @@ export function QuestionEditorForm({
                       )
                     }
                     placeholder={`Option ${opt.id.toUpperCase()}`}
-                    className={`min-h-10 flex-1 rounded-lg border px-3 text-sm ${
-                      type === "TRUE_FALSE" ? "bg-slate-100 text-slate-700" : "bg-white"
-                    } ${checked ? "border-emerald-400" : "border-slate-300"}`}
+                    className={`dyna-input min-h-11 flex-1 px-3 ${
+                      type === "TRUE_FALSE" ? "bg-subtle text-ink-secondary" : ""
+                    } ${checked ? "!border-[#15803d]" : ""}`}
                   />
                   {type !== "TRUE_FALSE" &&
                     options.length > (type === "MULTIPLE_SELECTION" ? 3 : 2) && (
@@ -271,7 +265,7 @@ export function QuestionEditorForm({
                         type="button"
                         onClick={() => removeOption(idx)}
                         aria-label={`Remove option ${opt.id}`}
-                        className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-red-50 hover:text-red-700 cursor-pointer"
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line text-ink-muted transition-colors hover:border-[#fecaca] hover:bg-[#fef2f2] hover:text-[#b91c1c] dark:hover:bg-[#2d1215] dark:hover:text-[#fca5a5]"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -283,8 +277,8 @@ export function QuestionEditorForm({
         </div>
 
         <div>
-          <label htmlFor="q-expl" className="block text-sm font-medium text-slate-800">
-            Explanation / Learning Discussion <span className="text-red-600">*</span>
+          <label htmlFor="q-expl" className="block text-sm font-semibold text-ink">
+            Explanation / Learning Discussion <span className="text-[#b91c1c]">*</span>
           </label>
           <textarea
             id="q-expl"
@@ -293,28 +287,14 @@ export function QuestionEditorForm({
             value={explanation}
             onChange={(e) => setExplanation(e.target.value)}
             placeholder="Explain why the correct answer is right and clarify any common misconception..."
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            className="dyna-input mt-1.5 px-3.5 py-2.5"
           />
         </div>
 
-        <div>
-          <label htmlFor="q-kw" className="block text-sm font-medium text-slate-800">
-            Keywords (comma-separated)
-          </label>
-          <input
-            id="q-kw"
-            type="text"
-            value={keywordsText}
-            onChange={(e) => setKeywordsText(e.target.value)}
-            placeholder="e.g., deadlock, coffman-conditions"
-            className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 px-3 text-sm"
-          />
-        </div>
-
-        <div className="flex justify-end gap-3 pt-2">
+        <div className="flex justify-end gap-3 border-t border-line pt-5">
           <Link
             href={`/banks/${bankId}`}
-            className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex min-h-11 items-center rounded-lg border border-line-strong bg-surface px-4 text-sm font-semibold text-ink-secondary transition-colors hover:bg-subtle hover:text-ink"
           >
             Cancel
           </Link>

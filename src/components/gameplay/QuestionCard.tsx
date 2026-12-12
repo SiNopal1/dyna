@@ -10,7 +10,6 @@ export interface SanitizedQuestion {
   prompt: string;
   options: Array<{ id: string; text: string }>;
   difficulty?: "EASY" | "MEDIUM" | "HARD" | null;
-  keywords?: string[];
 }
 
 interface QuestionCardProps {
@@ -35,8 +34,17 @@ export function QuestionCard({
   const isMulti = question.type === "MULTIPLE_SELECTION";
   const isRevealed = Array.isArray(revealCorrectIds);
 
+  const difficultyTone =
+    question.difficulty === "HARD"
+      ? "red"
+      : question.difficulty === "MEDIUM"
+        ? "amber"
+        : question.difficulty === "EASY"
+          ? "emerald"
+          : "slate";
+
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-7">
+    <div className="rounded border border-line-strong bg-surface p-5 neon-card-ring sm:p-7">
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone="blue">
           {question.type === "MULTIPLE_CHOICE"
@@ -45,34 +53,42 @@ export function QuestionCard({
               ? "Multiple Selection"
               : "True or False"}
         </Badge>
-        {question.difficulty && <Badge tone="slate">{question.difficulty}</Badge>}
+        {question.difficulty && <Badge tone={difficultyTone}>{question.difficulty}</Badge>}
         {isMulti && (
-          <span className="text-xs font-medium text-slate-500">Select all that apply</span>
+          <span className="text-xs font-medium text-ink-muted">Select all that apply</span>
         )}
       </div>
 
-      <h2 className="mt-4 text-lg font-bold leading-snug text-slate-950 sm:text-xl">
+      <h2 className="mt-4 font-display text-xl font-semibold leading-snug text-ink sm:text-2xl">
         {question.prompt}
       </h2>
 
-      <div className="mt-5 space-y-2.5" role={isMulti ? "group" : "radiogroup"}>
+      <div className="mt-6 space-y-2.5" role={isMulti ? "group" : "radiogroup"}>
         {question.options.map((opt, idx) => {
           const isSelected = selectedIds.includes(opt.id);
           const isCorrectOpt = isRevealed && revealCorrectIds!.includes(opt.id);
           const isWrongSelected = isRevealed && isSelected && !isCorrectOpt;
 
-          let style =
-            "border-slate-300 bg-white text-slate-900 hover:border-blue-500 hover:bg-blue-50/40";
+          let cardStyle =
+            "border-line-strong bg-subtle/50 text-ink hover:border-[#285d49] hover:bg-brand-soft/60";
+          let keycapStyle = "border-line-strong bg-surface text-ink-secondary";
+
           if (isRevealed) {
             if (isCorrectOpt) {
-              style = "border-emerald-500 bg-emerald-50 text-emerald-950 font-semibold";
+              cardStyle =
+                "border-[#285d49] bg-[#102920] text-[#cae6dc] font-semibold light:bg-[#e6f4ee] light:text-[#1d4738]";
+              keycapStyle = "border-[#285d49] bg-[#285d49] text-white";
             } else if (isWrongSelected) {
-              style = "border-red-400 bg-red-50 text-red-950";
+              cardStyle =
+                "border-[#7f1d1d] bg-[#2b1215] text-[#fca5a5] light:bg-[#fef2f2] light:text-[#b91c1c]";
+              keycapStyle = "border-[#b91c1c] bg-[#b91c1c] text-white";
             } else {
-              style = "border-slate-200 bg-slate-50 text-slate-600";
+              cardStyle = "border-line bg-subtle/30 text-ink-muted opacity-75";
+              keycapStyle = "border-line bg-subtle text-ink-muted";
             }
           } else if (isSelected) {
-            style = "border-blue-700 bg-blue-50 text-blue-950 font-semibold ring-1 ring-blue-700";
+            cardStyle = "border-brand bg-brand-soft text-ink font-semibold ring-1 ring-brand";
+            keycapStyle = "border-brand bg-brand text-brand-ink";
           }
 
           return (
@@ -81,26 +97,28 @@ export function QuestionCard({
               type="button"
               disabled={locked}
               onClick={() => onToggleOption(opt.id)}
-              className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-sm transition-colors cursor-pointer disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${style}`}
+              className={`flex min-h-13 w-full items-center justify-between gap-3 rounded border px-4 py-3 text-left text-sm sm:text-[15px] transition-colors duration-150 ${cardStyle}`}
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3.5">
                 <span
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md border font-mono text-xs font-bold uppercase ${
-                    isSelected
-                      ? "border-blue-700 bg-blue-700 text-white"
-                      : "border-slate-300 bg-slate-100 text-slate-700"
-                  }`}
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded border font-mono text-xs font-semibold uppercase ${keycapStyle}`}
                 >
                   {idx + 1}
                 </span>
-                <span>{opt.text}</span>
+                <span className="leading-snug">{opt.text}</span>
               </div>
 
               {isRevealed && isCorrectOpt && (
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+                <CheckCircle2
+                  className="h-5 w-5 shrink-0 text-[#cae6dc] light:text-[#285d49]"
+                  aria-hidden="true"
+                />
               )}
               {isRevealed && isWrongSelected && (
-                <XCircle className="h-5 w-5 shrink-0 text-red-700" aria-hidden="true" />
+                <XCircle
+                  className="h-5 w-5 shrink-0 text-[#fca5a5] light:text-[#b91c1c]"
+                  aria-hidden="true"
+                />
               )}
             </button>
           );
@@ -108,9 +126,16 @@ export function QuestionCard({
       </div>
 
       {!locked && (
-        <div className="mt-6 flex items-center justify-between gap-3">
-          <span className="text-xs text-slate-500 hidden sm:inline">
-            Tip: Press keys 1–{question.options.length} to select
+        <div className="mt-6 flex items-center justify-between gap-3 border-t border-line pt-5">
+          <span className="hidden items-center gap-1.5 text-xs text-ink-muted sm:inline-flex">
+            <kbd className="rounded border border-line-strong bg-subtle px-1.5 py-0.5 font-mono text-[11px] font-semibold text-ink-secondary">
+              1–{question.options.length}
+            </kbd>
+            to select ·
+            <kbd className="rounded border border-line-strong bg-subtle px-1.5 py-0.5 font-mono text-[11px] font-semibold text-ink-secondary">
+              Enter
+            </kbd>
+            to submit
           </span>
           <Button
             onClick={onSubmit}

@@ -15,7 +15,6 @@ export const QuestionPayloadSchema = z.object({
   correctOptionIds: z.array(z.string().trim().min(1)).min(1),
   explanation: z.string().trim().min(5, "Explanation must be at least 5 characters").max(3000),
   difficulty: z.enum(["EASY", "MEDIUM", "HARD"]).nullable().optional(),
-  keywords: z.array(z.string().trim().min(1).max(50)).max(10).default([]),
 });
 
 export function validateQuestionDomain(data: z.infer<typeof QuestionPayloadSchema>): string | null {

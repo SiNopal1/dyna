@@ -1,14 +1,69 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant light (&:where(.light, .light *));
 
-:root {
-  --bg-canvas: #f7f8fa;
+@theme inline {
+  --font-display: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-ink: var(--text-primary);
+  --color-ink-secondary: var(--text-secondary);
+  --color-ink-muted: var(--text-muted);
+  --color-line: var(--border-subtle);
+  --color-line-strong: var(--border-strong);
+  --color-brand: var(--accent-primary);
+  --color-brand-hover: var(--accent-primary-hover);
+  --color-brand-ink: var(--accent-on-primary);
+  --color-brand-soft: var(--accent-primary-soft);
+  --color-signal: var(--accent-signal);
+  --color-signal-soft: var(--accent-signal-soft);
+}
+
+/* Neon Pure Dark (Default primary theme from design-system/neon.md) */
+:root,
+.dark {
+  --bg-canvas: #000000;
+  --bg-surface: #111315;
+  --bg-subtle: #18191b;
+  --text-primary: #ffffff;
+  --text-secondary: #b6bac2;
+  --text-muted: #8b909a;
+  --border-subtle: #242629;
+  --border-strong: #303236;
+  --accent-primary: #cae6dc;
+  --accent-primary-hover: #b4dbd0;
+  --accent-on-primary: #111111;
+  --accent-primary-soft: #13251f;
+  --accent-signal: #285d49;
+  --accent-signal-soft: #11241d;
+  color-scheme: dark;
+}
+
+/* Companion Light Mode (accessible monochrome + Neon teal) */
+.light {
+  --bg-canvas: #f8faf9;
   --bg-surface: #ffffff;
-  --bg-subtle: #eef2f6;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --border-subtle: #e2e8f0;
-  --accent-primary: #1d4ed8;
-  --accent-primary-hover: #1e40af;
+  --bg-subtle: #eff3f1;
+  --text-primary: #111315;
+  --text-secondary: #434850;
+  --text-muted: #5d646e;
+  --border-subtle: #dde3e0;
+  --border-strong: #c4cdc9;
+  --accent-primary: #111315;
+  --accent-primary-hover: #24282c;
+  --accent-on-primary: #ffffff;
+  --accent-primary-soft: #e3f1ec;
+  --accent-signal: #285d49;
+  --accent-signal-soft: #e6f2ed;
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
@@ -16,17 +71,95 @@ body {
   color: var(--text-primary);
   font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.035em;
 }
 
 code, pre, .font-mono {
   font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
+/* Base interactive affordances (ui-ux-pro-max §1-§2 + neon.md accessibility) */
+@layer base {
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid #285d49;
+    outline-offset: 2px;
+  }
+
+  .dark :focus-visible {
+    outline: 2px solid #cae6dc;
+    outline-offset: 2px;
+  }
+}
+
+/* Neon 4px radius form inputs (16px on mobile prevents iOS auto-zoom) */
+.dyna-input {
+  width: 100%;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 1rem;
+  transition: border-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (min-width: 640px) {
+  .dyna-input {
+    font-size: 0.875rem;
+  }
+}
+
+.dyna-input::placeholder {
+  color: var(--text-muted);
+}
+
+.dyna-input:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-signal) 45%, transparent);
+}
+
+/* Neon 1px lab hairline shadow */
+.neon-card-ring {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+.light .neon-card-ring {
+  box-shadow: 0 1px 2px rgba(17, 19, 21, 0.04);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0ms !important;
     scroll-behavior: auto !important;
   }
 }

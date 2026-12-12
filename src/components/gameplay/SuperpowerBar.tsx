@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Flame, Sparkles, Timer, Zap } from "lucide-react";
+import { Flame, Layers, Timer, Zap } from "lucide-react";
 import {
   GAME_CONFIG,
   type SuperpowerKey,
@@ -22,6 +22,9 @@ export function SuperpowerBar({ state, disabled = false, onActivate }: Superpowe
     : 0;
   const scoreBoostRemainingMs = Math.max(0, scoreBoostUntilMs - nowMs);
   const scoreBoostActive = scoreBoostRemainingMs > 0;
+  const scoreBoostPct = scoreBoostActive
+    ? Math.min(100, Math.round((scoreBoostRemainingMs / 15000) * 100))
+    : 0;
 
   useEffect(() => {
     if (!state.scoreBoost.activeUntil) return;
@@ -39,6 +42,7 @@ export function SuperpowerBar({ state, disabled = false, onActivate }: Superpowe
     active: boolean;
     cooldown: number;
     timerSec?: number;
+    timerPct?: number;
     icon: typeof Flame;
   }> = [
     {
@@ -64,6 +68,7 @@ export function SuperpowerBar({ state, disabled = false, onActivate }: Superpowe
       active: scoreBoostActive,
       cooldown: state.scoreBoost.cooldownRemaining,
       timerSec: scoreBoostActive ? Math.ceil(scoreBoostRemainingMs / 1000) : undefined,
+      timerPct: scoreBoostActive ? scoreBoostPct : undefined,
       icon: Timer,
     },
   ];
@@ -72,20 +77,20 @@ export function SuperpowerBar({ state, disabled = false, onActivate }: Superpowe
     (state.doublePoints.active ? 2 : 1) * (scoreBoostActive ? 1.5 : 1);
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-3.5 sm:p-4">
-      <div className="mb-2.5 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-700">
-          <Sparkles className="h-3.5 w-3.5 text-blue-700" aria-hidden="true" />
-          Superpowers (Free · Stackable)
+    <div className="rounded border border-line-strong bg-surface p-3.5 sm:p-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-secondary">
+          <Layers className="h-3.5 w-3.5 text-[#cae6dc] light:text-[#285d49]" aria-hidden="true" />
+          Superpowers (free and stackable)
         </div>
         {multiplierSum > 1 && (
-          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 font-mono text-xs font-bold text-amber-900">
+          <span className="inline-flex items-center gap-1 rounded-full border border-[#285d49] bg-[#13251f] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#cae6dc] light:bg-[#e3f1ec] light:text-[#1d4738]">
             Active Multiplier: {multiplierSum}x
           </span>
         )}
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid gap-2.5 sm:grid-cols-3">
         {items.map((item) => {
           const Icon = item.icon;
           const onCooldown = !item.active && item.cooldown > 0;
@@ -97,34 +102,46 @@ export function SuperpowerBar({ state, disabled = false, onActivate }: Superpowe
               type="button"
               disabled={isDisabled}
               onClick={() => onActivate(item.key)}
-              className={`flex min-h-12 flex-col items-start justify-between rounded-lg border px-3 py-2 text-left transition-colors cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+              className={`flex min-h-14 flex-col items-start justify-between rounded border px-3.5 py-2.5 text-left transition-colors duration-150 ${
                 item.active
-                  ? "border-amber-500 bg-amber-50 text-amber-950"
+                  ? "border-brand bg-brand-soft text-ink"
                   : onCooldown
-                    ? "border-slate-200 bg-slate-100 text-slate-500"
-                    : "border-slate-300 bg-slate-50 text-slate-900 hover:border-blue-600 hover:bg-blue-50/60"
+                    ? "border-line bg-subtle/40 text-ink-muted opacity-70"
+                    : "border-line-strong bg-subtle/70 text-ink hover:border-[#285d49] hover:bg-brand-soft/60"
               }`}
             >
               <div className="flex w-full items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold">
-                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+                  <Icon
+                    className={`h-3.5 w-3.5 ${item.active ? "text-[#cae6dc] light:text-[#285d49]" : "text-ink-secondary"}`}
+                    aria-hidden="true"
+                  />
                   {item.label}
                 </span>
                 {item.active ? (
-                  <span className="rounded bg-amber-200 px-1.5 py-0.5 font-mono text-[11px] font-bold text-amber-950">
+                  <span className="rounded-full bg-[#285d49] px-2 py-0.5 font-mono text-[11px] font-semibold text-white tabular-nums">
                     {item.timerSec !== undefined ? `${item.timerSec}s` : "ACTIVE"}
                   </span>
                 ) : onCooldown ? (
-                  <span className="rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
+                  <span className="rounded-full bg-subtle px-2 py-0.5 font-mono text-[11px] font-semibold text-ink-muted tabular-nums">
                     CD: {item.cooldown}q
                   </span>
                 ) : (
-                  <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[11px] font-semibold text-blue-800">
+                  <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-[#cae6dc] light:text-[#1d4738]">
                     Ready
                   </span>
                 )}
               </div>
-              <span className="mt-1 text-[11px] opacity-80">{item.effect}</span>
+              <span className="mt-1 text-[11px] text-ink-secondary">{item.effect}</span>
+
+              {item.timerPct !== undefined && (
+                <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-subtle">
+                  <div
+                    className="h-full rounded-full bg-[#cae6dc] light:bg-[#285d49] transition-all duration-200"
+                    style={{ width: `${item.timerPct}%` }}
+                  />
+                </div>
+              )}
             </button>
           );
         })}

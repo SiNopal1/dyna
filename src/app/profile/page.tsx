@@ -67,7 +67,13 @@ function ProfileContent() {
   }, [pageParam, router]);
 
   if (loading || !data) {
-    return <div className="mx-auto max-w-4xl px-4 py-12 text-sm text-slate-600">Loading profile...</div>;
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-12">
+        <Card className="py-10 text-center text-sm text-ink-secondary">
+          Loading profile and history...
+        </Card>
+      </div>
+    );
   }
 
   const { profile, stats, history, totalHistory, pageSize } = data;
@@ -75,30 +81,31 @@ function ProfileContent() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 space-y-6">
-      <Card>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <Card className="shadow-sm">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <Badge tone="blue">Level {profile.level}</Badge>
-              <span className="font-mono text-sm font-semibold text-slate-700">
+              <span className="font-mono text-sm font-bold text-signal tabular-nums">
                 {profile.totalXp} XP
               </span>
             </div>
-            <h1 className="mt-2 text-2xl font-bold text-slate-950">{profile.username}</h1>
-            <p className="mt-1 text-sm text-slate-600">
-              {profile.xpRemainingToNextLevel} XP until Level {profile.level + 1}
+            <h1 className="mt-2 font-display text-3xl font-bold text-ink">{profile.username}</h1>
+            <p className="mt-1 text-sm text-ink-secondary">
+              <strong className="font-mono text-ink">{profile.xpRemainingToNextLevel} XP</strong>{" "}
+              until Level {profile.level + 1}
             </p>
           </div>
-          <div className="w-full sm:w-64">
-            <div className="mb-1 flex justify-between text-xs font-medium text-slate-600">
+          <div className="w-full sm:w-72">
+            <div className="mb-1.5 flex justify-between font-mono text-xs font-semibold text-ink-secondary tabular-nums">
               <span>
                 {profile.xpIntoCurrentLevel} / {profile.xpRequiredForNextLevel} XP
               </span>
-              <span>{profile.progressPercent}%</span>
+              <span className="text-brand dark:text-[#93bce8]">{profile.progressPercent}%</span>
             </div>
-            <div className="h-3 w-full overflow-hidden rounded-full bg-slate-200">
+            <div className="h-3 w-full overflow-hidden rounded-full bg-subtle">
               <div
-                className="h-full rounded-full bg-blue-700"
+                className="h-full rounded-full bg-brand"
                 style={{ width: `${profile.progressPercent}%` }}
               />
             </div>
@@ -106,30 +113,32 @@ function ProfileContent() {
         </div>
 
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
-            <p className="text-xs text-slate-500">Sessions Played</p>
-            <p className="mt-1 flex items-center gap-1.5 font-mono text-xl font-bold text-slate-950">
-              <History className="h-4 w-4 text-blue-700" />
+          <div className="rounded-lg border border-line bg-subtle/60 p-4">
+            <p className="text-xs font-medium text-ink-muted">Sessions Played</p>
+            <p className="mt-1.5 flex items-center gap-2 font-mono text-2xl font-bold text-ink tabular-nums">
+              <History className="h-4 w-4 text-brand dark:text-[#93bce8]" />
               {stats.gamesPlayed}
             </p>
           </div>
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
-            <p className="text-xs text-slate-500">Lifetime Score</p>
-            <p className="mt-1 flex items-center gap-1.5 font-mono text-xl font-bold text-slate-950">
-              <Trophy className="h-4 w-4 text-amber-600" />
+          <div className="rounded-lg border border-line bg-subtle/60 p-4">
+            <p className="text-xs font-medium text-ink-muted">Lifetime Score</p>
+            <p className="mt-1.5 flex items-center gap-2 font-mono text-2xl font-bold text-ink tabular-nums">
+              <Trophy className="h-4 w-4 text-signal" />
               {stats.totalScore}
             </p>
           </div>
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
-            <p className="text-xs text-slate-500">Overall Accuracy</p>
-            <p className="mt-1 flex items-center gap-1.5 font-mono text-xl font-bold text-emerald-700">
+          <div className="rounded-lg border border-[#bbf7d0] bg-[#ecfdf3] p-4 dark:border-[#166534] dark:bg-[#0f291c]">
+            <p className="text-xs font-medium text-[#15803d] dark:text-[#4ade80]">
+              Overall Accuracy
+            </p>
+            <p className="mt-1.5 flex items-center gap-2 font-mono text-2xl font-bold text-[#14532d] dark:text-[#bbf7d0] tabular-nums">
               <Award className="h-4 w-4" />
               {stats.accuracyPercent}%
             </p>
           </div>
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
-            <p className="text-xs text-slate-500">Best Streak</p>
-            <p className="mt-1 flex items-center gap-1.5 font-mono text-xl font-bold text-amber-700">
+          <div className="rounded-lg border border-signal/30 bg-signal-soft p-4">
+            <p className="text-xs font-medium text-signal">Best Streak</p>
+            <p className="mt-1.5 flex items-center gap-2 font-mono text-2xl font-bold text-signal tabular-nums">
               <Flame className="h-4 w-4" />
               {stats.bestStreak}
             </p>
@@ -138,7 +147,9 @@ function ProfileContent() {
       </Card>
 
       <Card>
-        <h2 className="text-lg font-bold text-slate-950">Gameplay History ({totalHistory})</h2>
+        <h2 className="font-display text-lg font-bold text-ink">
+          Gameplay History <span className="font-mono text-sm text-ink-muted">({totalHistory})</span>
+        </h2>
         {history.length === 0 ? (
           <div className="mt-4">
             <EmptyState
@@ -147,9 +158,9 @@ function ProfileContent() {
               action={
                 <Link
                   href="/explore"
-                  className="inline-flex min-h-10 items-center rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white"
+                  className="inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-brand-ink hover:bg-brand-hover"
                 >
-                  Explore Quizzes
+                  Browse Public Banks
                 </Link>
               }
             />
@@ -159,29 +170,33 @@ function ProfileContent() {
             {history.map((s) => (
               <div
                 key={s.id}
-                className="flex flex-col gap-2 rounded-lg border border-slate-200 p-4 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 rounded-lg border border-line bg-subtle/40 p-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div>
-                  <div className="flex items-center gap-2">
-                    <Badge tone={s.mode === "PVP" ? "amber" : "blue"}>{s.mode}</Badge>
-                    <span className="font-semibold text-slate-900">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone={s.mode === "PVP" ? "signal" : "blue"}>
+                      {s.mode === "PVP" ? "PvP" : "Solo"}
+                    </Badge>
+                    <span className="font-semibold text-ink">
                       {s.bank_title_snapshot || "Quiz Session"}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-slate-600">
+                  <p className="mt-1 text-xs text-ink-secondary tabular-nums">
                     {s.correct_count} correct · {s.incorrect_count} incorrect · Best streak{" "}
                     {s.highest_streak}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <div className="text-right font-mono text-xs">
-                    <p className="font-bold text-slate-900">{s.total_score} pts</p>
-                    <p className="text-emerald-700">+{s.xp_earned} XP</p>
+                  <div className="text-right font-mono text-xs tabular-nums">
+                    <p className="font-bold text-ink">{s.total_score} pts</p>
+                    <p className="font-semibold text-[#15803d] dark:text-[#4ade80]">
+                      +{s.xp_earned} XP
+                    </p>
                   </div>
                   {s.mode === "SINGLE_PLAYER" && (
                     <Link
                       href={`/results/${s.id}`}
-                      className="inline-flex min-h-9 items-center rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                      className="inline-flex min-h-10 items-center rounded-lg border border-line-strong bg-surface px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-subtle"
                     >
                       Review
                     </Link>
@@ -206,7 +221,9 @@ function ProfileContent() {
 
 export default function ProfilePage() {
   return (
-    <Suspense fallback={<div className="p-10 text-center text-sm text-slate-600">Loading...</div>}>
+    <Suspense
+      fallback={<div className="p-10 text-center text-sm text-ink-secondary">Loading profile...</div>}
+    >
       <ProfileContent />
     </Suspense>
   );

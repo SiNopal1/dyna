@@ -2,10 +2,10 @@
 
 import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { LogIn, PlusCircle, Swords } from "lucide-react";
+import { LogIn, PlusCircle, Swords, User } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getOrCreateGuestToken, getSavedGuestName, saveGuestName } from "@/lib/guestToken";
-import { Badge, Card } from "@/components/ui/Card";
+import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 
 interface BankOption {
@@ -151,145 +151,180 @@ function PvpHubContent() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-      <div className="mb-6">
-        <Badge tone="amber">
-          <Swords className="h-3.5 w-3.5" aria-hidden="true" />
-          Real-Time 2-Player Duel
-        </Badge>
-        <h1 className="mt-2 text-3xl font-bold text-slate-950">PvP Arena</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Compete head-to-head on synchronized questions with independent superpowers and
-          server-authoritative scoring.
-        </p>
-      </div>
-
-      {error && (
+    <div>
+      {/* Bold Full-Bleed Chess Clock Duel Banner */}
+      <section className="relative w-full overflow-hidden border-b border-line bg-[#14171a]">
+        <img
+          src="/images/pvp-arena-duel.jpg"
+          alt="Analog wooden chess clock flanked symmetrically by flashcards and notebooks on a sunlit oak study desk"
+          width={1344}
+          height={756}
+          fetchPriority="high"
+          className="absolute inset-0 h-full w-full object-cover object-center"
+        />
         <div
-          role="alert"
-          className="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-        >
-          {error}
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-[#0f1215]/90 via-[#0f1215]/70 to-[#0f1215]/30"
+        />
+
+        <div className="relative mx-auto flex min-h-[240px] max-w-4xl flex-col justify-end px-4 py-12 sm:min-h-[280px] sm:px-6">
+          <div className="flex items-center gap-2 text-[#cae6dc]">
+            <Swords className="h-5 w-5" aria-hidden="true" />
+            <span className="font-mono text-xs font-semibold">2-Player Real-Time Duel</span>
+          </div>
+          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+            PvP Arena
+          </h1>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#b6bac2]">
+            Compete head-to-head on synchronized questions with independent superpowers and
+            server-authoritative scoring.
+          </p>
         </div>
-      )}
+      </section>
 
-      {isGuest && (
-        <Card className="mb-6 bg-slate-50">
-          <label htmlFor="pvp-guest-name" className="block text-sm font-medium text-slate-800">
-            Your Display Name (Guest)
-          </label>
-          <input
-            id="pvp-guest-name"
-            type="text"
-            maxLength={28}
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-            placeholder="Enter your name for the match..."
-            className="mt-1.5 min-h-11 w-full max-w-sm rounded-lg border border-slate-300 bg-white px-3 text-sm"
-          />
-        </Card>
-      )}
-
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <div className="flex items-center gap-2 text-slate-950">
-            <PlusCircle className="h-5 w-5 text-blue-700" aria-hidden="true" />
-            <h2 className="text-lg font-bold">Create a Room</h2>
+      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+        {error && (
+          <div
+            role="alert"
+            className="mb-5 rounded-lg border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-sm text-[#991b1b] dark:border-[#7f1d1d] dark:bg-[#2d1215] dark:text-[#fca5a5]"
+          >
+            {error}
           </div>
-          <p className="mt-1 text-sm text-slate-600">
-            Pick a question bank and share the 6-character code with your opponent.
-          </p>
+        )}
 
-          <form onSubmit={handleCreateRoom} className="mt-4 space-y-4">
+        {isGuest && (
+          <Card className="mb-6 bg-subtle/50">
+            <label
+              htmlFor="pvp-guest-name"
+              className="flex items-center gap-1.5 text-sm font-semibold text-ink"
+            >
+              <User className="h-4 w-4 text-brand dark:text-[#93bce8]" aria-hidden="true" />
+              Your Display Name (Guest)
+            </label>
+            <input
+              id="pvp-guest-name"
+              type="text"
+              maxLength={28}
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              placeholder="Your display name"
+              className="dyna-input mt-2 min-h-11 max-w-sm px-3.5"
+            />
+          </Card>
+        )}
+
+        <div className="grid gap-6 md:grid-cols-2">
+          <Card className="flex flex-col justify-between">
             <div>
-              <label htmlFor="pvp-bank" className="block text-sm font-medium text-slate-800">
-                Question Bank
-              </label>
-              <select
-                id="pvp-bank"
-                value={selectedBankId}
-                onChange={(e) => setSelectedBankId(e.target.value)}
-                className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
-              >
-                {banks.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.title} ({b.questionCount}q)
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label htmlFor="pvp-qcount" className="block text-sm font-medium text-slate-800">
-                  Questions
-                </label>
-                <input
-                  id="pvp-qcount"
-                  type="number"
-                  min={1}
-                  max={30}
-                  value={questionCount}
-                  onChange={(e) => setQuestionCount(Math.max(1, Math.min(30, Number(e.target.value) || 5)))}
-                  className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 px-3 text-sm"
-                />
+              <div className="flex items-center gap-2.5">
+                <PlusCircle className="h-5 w-5 text-signal" aria-hidden="true" />
+                <div>
+                  <h2 className="font-display text-lg font-bold text-ink">Create a Room</h2>
+                  <p className="text-xs text-ink-muted">Host a duel and share the 6-char code</p>
+                </div>
               </div>
-              <div>
-                <label htmlFor="pvp-timer" className="block text-sm font-medium text-slate-800">
-                  Round Timer
-                </label>
-                <select
-                  id="pvp-timer"
-                  value={timeLimitSeconds}
-                  onChange={(e) => setTimeLimitSeconds(Number(e.target.value))}
-                  className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
+
+              <form onSubmit={handleCreateRoom} className="mt-5 space-y-4">
+                <div>
+                  <label htmlFor="pvp-bank" className="block text-sm font-semibold text-ink">
+                    Question Bank
+                  </label>
+                  <select
+                    id="pvp-bank"
+                    value={selectedBankId}
+                    onChange={(e) => setSelectedBankId(e.target.value)}
+                    className="dyna-input mt-1.5 min-h-11 px-3"
+                  >
+                    {banks.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.title} ({b.questionCount}q)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="pvp-qcount" className="block text-sm font-semibold text-ink">
+                      Questions
+                    </label>
+                    <input
+                      id="pvp-qcount"
+                      type="number"
+                      min={1}
+                      max={30}
+                      value={questionCount}
+                      onChange={(e) =>
+                        setQuestionCount(Math.max(1, Math.min(30, Number(e.target.value) || 5)))
+                      }
+                      className="dyna-input mt-1.5 min-h-11 px-3 font-mono font-semibold"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="pvp-timer" className="block text-sm font-semibold text-ink">
+                      Round Timer
+                    </label>
+                    <select
+                      id="pvp-timer"
+                      value={timeLimitSeconds}
+                      onChange={(e) => setTimeLimitSeconds(Number(e.target.value))}
+                      className="dyna-input mt-1.5 min-h-11 px-3"
+                    >
+                      <option value={15}>15 seconds</option>
+                      <option value={20}>20 seconds</option>
+                      <option value={30}>30 seconds</option>
+                      <option value={45}>45 seconds</option>
+                    </select>
+                  </div>
+                </div>
+
+                <Button
+                  type="submit"
+                  variant="signal"
+                  disabled={creating || !selectedBankId}
+                  className="w-full"
                 >
-                  <option value={15}>15 seconds</option>
-                  <option value={20}>20 seconds</option>
-                  <option value={30}>30 seconds</option>
-                  <option value={45}>45 seconds</option>
-                </select>
-              </div>
+                  {creating ? "Creating Room..." : "Create PvP Room"}
+                </Button>
+              </form>
             </div>
+          </Card>
 
-            <Button type="submit" disabled={creating || !selectedBankId} className="w-full">
-              {creating ? "Creating Room..." : "Create PvP Room"}
-            </Button>
-          </form>
-        </Card>
-
-        <Card>
-          <div className="flex items-center gap-2 text-slate-950">
-            <LogIn className="h-5 w-5 text-emerald-700" aria-hidden="true" />
-            <h2 className="text-lg font-bold">Join with Room Code</h2>
-          </div>
-          <p className="mt-1 text-sm text-slate-600">
-            Have a 6-character invite code from a friend? Enter it below.
-          </p>
-
-          <form onSubmit={handleJoinRoom} className="mt-4 space-y-4">
+          <Card className="flex flex-col justify-between">
             <div>
-              <label htmlFor="room-code" className="block text-sm font-medium text-slate-800">
-                Room Code
-              </label>
-              <input
-                id="room-code"
-                type="text"
-                required
-                minLength={4}
-                maxLength={8}
-                value={roomCodeInput}
-                onChange={(e) => setRoomCodeInput(e.target.value.toUpperCase())}
-                placeholder="e.g., K9M4P2"
-                className="mt-1 min-h-12 w-full rounded-lg border border-slate-300 px-3 font-mono text-lg font-bold tracking-widest uppercase"
-              />
-            </div>
+              <div className="flex items-center gap-2.5">
+                <LogIn className="h-5 w-5 text-brand dark:text-[#93bce8]" aria-hidden="true" />
+                <div>
+                  <h2 className="font-display text-lg font-bold text-ink">Join with Room Code</h2>
+                  <p className="text-xs text-ink-muted">Enter a 6-character invite code</p>
+                </div>
+              </div>
 
-            <Button type="submit" variant="secondary" disabled={joining} className="w-full">
-              {joining ? "Joining..." : "Join Room"}
-            </Button>
-          </form>
-        </Card>
+              <form onSubmit={handleJoinRoom} className="mt-5 space-y-4">
+                <div>
+                  <label htmlFor="room-code" className="block text-sm font-semibold text-ink">
+                    Room Code
+                  </label>
+                  <input
+                    id="room-code"
+                    type="text"
+                    required
+                    minLength={4}
+                    maxLength={8}
+                    value={roomCodeInput}
+                    onChange={(e) => setRoomCodeInput(e.target.value.toUpperCase())}
+                    placeholder="ROOM CODE"
+                    className="dyna-input mt-1.5 min-h-13 px-4 text-center font-mono text-2xl font-bold tracking-[0.2em] uppercase"
+                  />
+                </div>
+
+                <Button type="submit" variant="primary" disabled={joining} className="w-full">
+                  {joining ? "Joining..." : "Join Room"}
+                </Button>
+              </form>
+            </div>
+          </Card>
+        </div>
       </div>
     </div>
   );
@@ -297,7 +332,11 @@ function PvpHubContent() {
 
 export default function PvpPage() {
   return (
-    <Suspense fallback={<div className="p-10 text-center text-sm text-slate-600">Loading...</div>}>
+    <Suspense
+      fallback={
+        <div className="p-10 text-center text-sm text-ink-secondary">Loading PvP Arena...</div>
+      }
+    >
       <PvpHubContent />
     </Suspense>
   );

@@ -56,9 +56,8 @@ Dyna Schema \`v1.0.0\` supports **exactly three** question types:
 - **Correct answers:** Either \`["true"]\` or \`["false"]\`.
 - **Rule:** Write clear, declarative statements that are objectively true or false based on the material—avoid vague qualifiers like "usually" or "sometimes".
 
-## 7. Explanation & Keyword Extraction Rules
+## 7. Explanation Rules
 - **Explanations (\`explanation\`):** Required for every question (minimum 1–3 clear sentences). Explain **why** the correct answer is right AND briefly clarify why key distractors are wrong or what misconception to avoid.
-- **Keywords (\`keywords\`):** Extract 1–5 lowercase hyphenated topic tags per question (e.g., \`["operating-systems", "deadlock", "coffman-conditions"]\`). Also include 2–5 bank-level \`keywords\` summarizing the overall material.
 
 ## 8. Strict Output Format — Dyna JSON Schema \`v1.0.0\`
 Output a valid UTF-8 JSON file (maximum 200 questions per file) matching this exact structure:
@@ -68,8 +67,7 @@ Output a valid UTF-8 JSON file (maximum 200 questions per file) matching this ex
   "schemaVersion": "1.0.0",
   "bank": {
     "title": "Concise Course / Topic Title",
-    "description": "Brief summary of the study material covered.",
-    "keywords": ["subject-tag", "topic-tag"]
+    "description": "Brief summary of the study material covered."
   },
   "questions": [
     {
@@ -80,7 +78,6 @@ Output a valid UTF-8 JSON file (maximum 200 questions per file) matching this ex
       ],
       "correctAnswers": ["a"],
       "explanation": "Clear explanation reinforcing understanding.",
-      "keywords": ["concept-tag"],
       "difficulty": "easy | medium | hard"
     }
   ]
@@ -92,7 +89,7 @@ Output a valid UTF-8 JSON file (maximum 200 questions per file) matching this ex
 - Every \`correctAnswers\` ID exists in that question's \`options\` array.
 - \`multiple_choice\` and \`true_false\` have \`correctAnswers.length === 1\`.
 - \`multiple_selection\` has at least 3 options, \`correctAnswers.length >= 1\`, and at least 1 incorrect distractor.
-- Every question has a non-empty \`explanation\` and at least 1 keyword.
+- Every question has a non-empty \`explanation\`.
 - JSON is strictly valid (no trailing commas, no comments inside JSON).
 - Present the output as a downloadable \`.json\` file (or clean JSON code block ready to save as \`.json\` if file download is unavailable in the chat interface).
 
@@ -103,8 +100,7 @@ Output a valid UTF-8 JSON file (maximum 200 questions per file) matching this ex
   "schemaVersion": "1.0.0",
   "bank": {
     "title": "Operating Systems — Process Synchronization",
-    "description": "Practice pack covering critical sections, semaphores, and deadlock conditions.",
-    "keywords": ["operating-systems", "concurrency", "synchronization"]
+    "description": "Practice pack covering critical sections, semaphores, and deadlock conditions."
   },
   "questions": [
     {
@@ -118,7 +114,6 @@ Output a valid UTF-8 JSON file (maximum 200 questions per file) matching this ex
       ],
       "correctAnswers": ["a"],
       "explanation": "A semaphore maintains an integer counter manipulated atomically via wait() (P) and signal() (V) to coordinate access across threads or processes. Page tables and TLBs handle virtual memory translation.",
-      "keywords": ["semaphore", "synchronization"],
       "difficulty": "easy"
     },
     {
@@ -132,7 +127,6 @@ Output a valid UTF-8 JSON file (maximum 200 questions per file) matching this ex
       ],
       "correctAnswers": ["a", "b", "c"],
       "explanation": "Any valid critical-section solution must guarantee Mutual Exclusion (one process at a time), Progress (no indefinite postponement when the critical section is free), and Bounded Waiting (no starvation). Static priority is a scheduling policy, not a critical-section requirement.",
-      "keywords": ["critical-section", "mutual-exclusion"],
       "difficulty": "medium"
     },
     {
@@ -144,7 +138,6 @@ Output a valid UTF-8 JSON file (maximum 200 questions per file) matching this ex
       ],
       "correctAnswers": ["true"],
       "explanation": "Deadlock requires all four Coffman conditions (mutual exclusion, hold and wait, no preemption, circular wait) to hold simultaneously. Preventing at least one guarantees deadlock cannot occur.",
-      "keywords": ["deadlock", "coffman-conditions"],
       "difficulty": "medium"
     }
   ]
