@@ -30,7 +30,9 @@ interface SessionResultsData {
   bankTitle: string;
   gameMode?: SinglePlayerModeKey;
   modeState?: {
-    outcome?: "PLAYING" | "WON" | "LOST";
+    outcome?: "PLAYING" | "WON" | "LOST" | "COMPLETED";
+    questionsAnswered?: number;
+    cycle?: number;
     bossName?: string;
     bossHp?: number;
     maxBossHp?: number;
@@ -119,6 +121,11 @@ export default function ResultsPage() {
               )}
               {modeOutcome === "WON" && <Badge tone="emerald">Victory (+25 Bonus XP)</Badge>}
               {modeOutcome === "LOST" && <Badge tone="red">Defeat</Badge>}
+              {data.gameMode === "ENDLESS" && (
+                <Badge tone="amber">
+                  Endless Run Finished ({data.totalQuestions} Answered)
+                </Badge>
+              )}
             </div>
             <h1 className="mt-2.5 break-words font-display text-2xl font-bold text-ink sm:text-3xl">
               {data.bankTitle}

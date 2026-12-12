@@ -2,11 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 
-const ModeActionSchema = z.object({
-  action: z.literal("buy_upgrade"),
-  upgradeKey: z.enum(["COIN_MULTIPLIER", "AUTO_MINER", "STREAK_SHIELD"]),
-  guestToken: z.string().trim().optional().nullable(),
-});
+const ModeActionSchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("buy_upgrade"),
+    upgradeKey: z.enum(["COIN_MULTIPLIER", "AUTO_MINER", "STREAK_SHIELD"]),
+    guestToken: z.string().trim().optional().nullable(),
+  }),
+  z.object({
+    action: z.literal("finish_endless"),
+    guestToken: z.string().trim().optional().nullable(),
+  }),
+]);
 
 export async function POST(
   request: NextRequest,
@@ -29,10 +35,13 @@ export async function POST(
     );
   }
 
+  const p_payload =
+    parsed.data.action === "buy_upgrade" ? { upgradeKey: parsed.data.upgradeKey } : {};
+
   const { data, error } = await supabase.rpc("session_mode_action", {
     p_session_id: sessionId,
     p_action: parsed.data.action,
-    p_payload: { upgradeKey: parsed.data.upgradeKey },
+    p_payload,
     p_guest_token: parsed.data.guestToken ?? null,
   });
 

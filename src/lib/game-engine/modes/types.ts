@@ -2,6 +2,7 @@ import type { Difficulty, QuestionType } from "../gameConfig";
 
 export type SinglePlayerModeKey =
   | "CLASSIC"
+  | "ENDLESS"
   | "BOSS_RAID"
   | "SAVE_THE_SHIP"
   | "KNOWLEDGE_TYCOON";
@@ -27,6 +28,14 @@ export const SINGLE_PLAYER_MODES: ReadonlyArray<GameModeMeta<SinglePlayerModeKey
     tagline: "Pure speed & streaks",
     description: "Standard Dyna quiz session with speed bonuses, streaks, and superpowers.",
     badge: "Default",
+  },
+  {
+    key: "ENDLESS",
+    name: "Endless Mode",
+    tagline: "Unlimited questions, exit anytime",
+    description:
+      "Questions loop indefinitely with fresh shuffles. Stop whenever you want to claim your score and XP.",
+    badge: "Endless",
   },
   {
     key: "BOSS_RAID",
@@ -79,6 +88,12 @@ export const PVP_MODES: ReadonlyArray<GameModeMeta<PvpModeKey>> = [
     badge: "Strategy",
   },
 ];
+
+export interface EndlessModeState {
+  questionsAnswered: number;
+  cycle: number;
+  outcome: "PLAYING" | "COMPLETED";
+}
 
 export interface BossRaidState {
   bossName: string;

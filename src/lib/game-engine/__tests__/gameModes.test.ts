@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyBossRaidAnswer,
+  applyEndlessAnswer,
   applyGoldHeistChestEffect,
   applyKnowledgeTycoonAnswer,
   applySaveTheShipAnswer,
@@ -8,6 +9,7 @@ import {
   clampHighStakesWager,
   computeHighStakesDelta,
   initBossRaidState,
+  initEndlessState,
   initKnowledgeTycoonState,
   initSaveTheShipState,
 } from "../modes";
@@ -200,5 +202,21 @@ describe("Gold Heist & High-Stakes Showdown", () => {
     expect(computeHighStakesDelta(250, true, false, 35)).toEqual({ delta: 285, status: "WON" });
     expect(computeHighStakesDelta(250, false, true, 0)).toEqual({ delta: 0, status: "PUSH" });
     expect(computeHighStakesDelta(250, false, false, 0)).toEqual({ delta: -250, status: "LOST" });
+  });
+});
+
+describe("Endless Mode", () => {
+  it("increments answered count and advances cycle when reaching queue boundary", () => {
+    let state = initEndlessState();
+    expect(state).toEqual({ questionsAnswered: 0, cycle: 1, outcome: "PLAYING" });
+
+    state = applyEndlessAnswer(state, 1, 2);
+    expect(state.questionsAnswered).toBe(1);
+    expect(state.cycle).toBe(1);
+
+    state = applyEndlessAnswer(state, 2, 2);
+    expect(state.questionsAnswered).toBe(2);
+    expect(state.cycle).toBe(2);
+    expect(state.outcome).toBe("PLAYING");
   });
 });
