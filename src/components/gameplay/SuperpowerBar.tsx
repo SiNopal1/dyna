@@ -12,9 +12,17 @@ interface SuperpowerBarProps {
   state: SuperpowerState;
   disabled?: boolean;
   onActivate: (power: SuperpowerKey) => void;
+  compact?: boolean;
+  orientation?: "horizontal" | "vertical";
 }
 
-export function SuperpowerBar({ state, disabled = false, onActivate }: SuperpowerBarProps) {
+export function SuperpowerBar({
+  state,
+  disabled = false,
+  onActivate,
+  compact = false,
+  orientation = "horizontal",
+}: SuperpowerBarProps) {
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const scoreBoostUntilMs = state.scoreBoost.activeUntil
@@ -77,20 +85,32 @@ export function SuperpowerBar({ state, disabled = false, onActivate }: Superpowe
     (state.doublePoints.active ? 2 : 1) * (scoreBoostActive ? 1.5 : 1);
 
   return (
-    <div className="rounded border border-line-strong bg-surface p-3.5 sm:p-4">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <div
+      className={`rounded border border-line-strong bg-surface ${
+        compact ? "p-2.5 sm:p-3" : "p-3.5 sm:p-4"
+      }`}
+    >
+      <div className={`flex flex-wrap items-center justify-between gap-2 ${compact ? "mb-2" : "mb-3"}`}>
         <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-secondary">
           <Layers className="h-3.5 w-3.5 text-[#cae6dc] light:text-[#285d49]" aria-hidden="true" />
-          Superpowers (free and stackable)
+          Superpowers{compact ? "" : " (free and stackable)"}
         </div>
         {multiplierSum > 1 && (
           <span className="inline-flex items-center gap-1 rounded-full border border-[#285d49] bg-[#13251f] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#cae6dc] light:bg-[#e3f1ec] light:text-[#1d4738]">
-            Active Multiplier: {multiplierSum}x
+            Active: {multiplierSum}x
           </span>
         )}
       </div>
 
-      <div className="grid gap-2.5 sm:grid-cols-3">
+      <div
+        className={`grid ${
+          orientation === "vertical"
+            ? "grid-cols-1 gap-2"
+            : compact
+              ? "grid-cols-3 gap-2"
+              : "gap-2.5 sm:grid-cols-3"
+        }`}
+      >
         {items.map((item) => {
           const Icon = item.icon;
           const onCooldown = !item.active && item.cooldown > 0;
@@ -102,7 +122,9 @@ export function SuperpowerBar({ state, disabled = false, onActivate }: Superpowe
               type="button"
               disabled={isDisabled}
               onClick={() => onActivate(item.key)}
-              className={`flex min-h-14 flex-col items-start justify-between rounded border px-3.5 py-2.5 text-left transition-colors duration-150 ${
+              className={`flex flex-col items-start justify-between rounded border text-left transition-colors duration-150 ${
+                compact ? "min-h-10 px-2.5 py-1.5" : "min-h-14 px-3.5 py-2.5"
+              } ${
                 item.active
                   ? "border-brand bg-brand-soft text-ink"
                   : onCooldown
@@ -132,10 +154,12 @@ export function SuperpowerBar({ state, disabled = false, onActivate }: Superpowe
                   </span>
                 )}
               </div>
-              <span className="mt-1 text-[11px] text-ink-secondary">{item.effect}</span>
+              <span className={`${compact ? "mt-0.5 text-[10px]" : "mt-1 text-[11px]"} text-ink-secondary`}>
+                {item.effect}
+              </span>
 
               {item.timerPct !== undefined && (
-                <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-subtle">
+                <div className={`${compact ? "mt-1" : "mt-2"} h-1 w-full overflow-hidden rounded-full bg-subtle`}>
                   <div
                     className="h-full rounded-full bg-[#cae6dc] light:bg-[#285d49] transition-all duration-200"
                     style={{ width: `${item.timerPct}%` }}

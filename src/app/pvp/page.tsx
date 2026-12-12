@@ -5,7 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { LogIn, PlusCircle, Swords, User } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getOrCreateGuestToken, getSavedGuestName, saveGuestName } from "@/lib/guestToken";
-import { Card } from "@/components/ui/Card";
+import { PVP_MODES, type PvpModeKey } from "@/lib/game-engine/modes";
+import { Badge, Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 
 interface BankOption {
@@ -24,6 +25,7 @@ function PvpHubContent() {
   const [selectedBankId, setSelectedBankId] = useState(preBankId);
   const [questionCount, setQuestionCount] = useState(5);
   const [timeLimitSeconds, setTimeLimitSeconds] = useState(30);
+  const [gameMode, setGameMode] = useState<PvpModeKey>("CLASSIC");
   const [roomCodeInput, setRoomCodeInput] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [isGuest, setIsGuest] = useState(true);
@@ -101,7 +103,7 @@ function PvpHubContent() {
           shareCode: preShareCode || null,
           guestToken,
           displayName: isGuest ? displayName || "Player 1" : null,
-          config: { questionCount, timeLimitSeconds, shuffle: true },
+          config: { questionCount, timeLimitSeconds, shuffle: true, gameMode },
         }),
       });
       const json = await res.json();
@@ -278,6 +280,33 @@ function PvpHubContent() {
                   </div>
                 </div>
 
+                <div>
+                  <span className="block text-sm font-semibold text-ink">PvP Mode</span>
+                  <div className="mt-1.5 space-y-2">
+                    {PVP_MODES.map((m) => {
+                      const active = gameMode === m.key;
+                      return (
+                        <button
+                          key={m.key}
+                          type="button"
+                          onClick={() => setGameMode(m.key)}
+                          className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left transition-colors ${
+                            active
+                              ? "border-signal bg-signal-soft text-ink ring-1 ring-signal"
+                              : "border-line-strong bg-surface text-ink-secondary hover:bg-subtle hover:text-ink"
+                          }`}
+                        >
+                          <div>
+                            <p className="font-display text-sm font-bold text-ink">{m.name}</p>
+                            <p className="text-xs text-ink-muted">{m.tagline}</p>
+                          </div>
+                          <Badge tone={active ? "signal" : "slate"}>{m.badge}</Badge>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 <Button
                   type="submit"
                   variant="signal"
@@ -316,6 +345,33 @@ function PvpHubContent() {
                     placeholder="ROOM CODE"
                     className="dyna-input mt-1.5 min-h-13 px-4 text-center font-mono text-2xl font-bold tracking-[0.2em] uppercase"
                   />
+                </div>
+
+                <div>
+                  <span className="block text-sm font-semibold text-ink">PvP Mode</span>
+                  <div className="mt-1.5 space-y-2">
+                    {PVP_MODES.map((m) => {
+                      const active = gameMode === m.key;
+                      return (
+                        <button
+                          key={m.key}
+                          type="button"
+                          onClick={() => setGameMode(m.key)}
+                          className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left transition-colors ${
+                            active
+                              ? "border-signal bg-signal-soft text-ink ring-1 ring-signal"
+                              : "border-line-strong bg-surface text-ink-secondary hover:bg-subtle hover:text-ink"
+                          }`}
+                        >
+                          <div>
+                            <p className="font-display text-sm font-bold text-ink">{m.name}</p>
+                            <p className="text-xs text-ink-muted">{m.tagline}</p>
+                          </div>
+                          <Badge tone={active ? "signal" : "slate"}>{m.badge}</Badge>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <Button type="submit" variant="primary" disabled={joining} className="w-full">

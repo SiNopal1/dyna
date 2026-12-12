@@ -20,6 +20,7 @@ interface QuestionCardProps {
   submitting?: boolean;
   locked?: boolean;
   revealCorrectIds?: string[] | null;
+  compact?: boolean;
 }
 
 export function QuestionCard({
@@ -30,6 +31,7 @@ export function QuestionCard({
   submitting = false,
   locked = false,
   revealCorrectIds = null,
+  compact = false,
 }: QuestionCardProps) {
   const isMulti = question.type === "MULTIPLE_SELECTION";
   const isRevealed = Array.isArray(revealCorrectIds);
@@ -44,7 +46,11 @@ export function QuestionCard({
           : "slate";
 
   return (
-    <div className="rounded border border-line-strong bg-surface p-5 neon-card-ring sm:p-7">
+    <div
+      className={`rounded border border-line-strong bg-surface neon-card-ring ${
+        compact ? "flex min-h-0 flex-col p-3.5 sm:p-4" : "p-5 sm:p-7"
+      }`}
+    >
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone="blue">
           {question.type === "MULTIPLE_CHOICE"
@@ -59,11 +65,24 @@ export function QuestionCard({
         )}
       </div>
 
-      <h2 className="mt-4 font-display text-xl font-semibold leading-snug text-ink sm:text-2xl">
+      <h2
+        className={
+          compact
+            ? "mt-2.5 font-display text-base font-semibold leading-snug text-ink sm:text-lg lg:text-xl"
+            : "mt-4 font-display text-xl font-semibold leading-snug text-ink sm:text-2xl"
+        }
+      >
         {question.prompt}
       </h2>
 
-      <div className="mt-6 space-y-2.5" role={isMulti ? "group" : "radiogroup"}>
+      <div
+        className={
+          compact
+            ? "mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2"
+            : "mt-6 space-y-2.5"
+        }
+        role={isMulti ? "group" : "radiogroup"}
+      >
         {question.options.map((opt, idx) => {
           const isSelected = selectedIds.includes(opt.id);
           const isCorrectOpt = isRevealed && revealCorrectIds!.includes(opt.id);
@@ -97,11 +116,17 @@ export function QuestionCard({
               type="button"
               disabled={locked}
               onClick={() => onToggleOption(opt.id)}
-              className={`flex min-h-13 w-full items-center justify-between gap-3 rounded border px-4 py-3 text-left text-sm sm:text-[15px] transition-colors duration-150 ${cardStyle}`}
+              className={`flex w-full items-center justify-between gap-3 rounded border text-left transition-colors duration-150 ${
+                compact
+                  ? "min-h-11 px-3 py-2 text-sm"
+                  : "min-h-13 px-4 py-3 text-sm sm:text-[15px]"
+              } ${cardStyle}`}
             >
-              <div className="flex items-center gap-3.5">
+              <div className={`flex items-center ${compact ? "gap-2.5" : "gap-3.5"}`}>
                 <span
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded border font-mono text-xs font-semibold uppercase ${keycapStyle}`}
+                  className={`flex shrink-0 items-center justify-center rounded border font-mono text-xs font-semibold uppercase ${
+                    compact ? "h-6 w-6" : "h-7 w-7"
+                  } ${keycapStyle}`}
                 >
                   {idx + 1}
                 </span>
@@ -126,7 +151,11 @@ export function QuestionCard({
       </div>
 
       {!locked && (
-        <div className="mt-6 flex items-center justify-between gap-3 border-t border-line pt-5">
+        <div
+          className={`flex items-center justify-between gap-3 border-t border-line ${
+            compact ? "mt-3 pt-3" : "mt-6 pt-5"
+          }`}
+        >
           <span className="hidden items-center gap-1.5 text-xs text-ink-muted sm:inline-flex">
             <kbd className="rounded border border-line-strong bg-subtle px-1.5 py-0.5 font-mono text-[11px] font-semibold text-ink-secondary">
               1–{question.options.length}
@@ -140,7 +169,7 @@ export function QuestionCard({
           <Button
             onClick={onSubmit}
             disabled={submitting || selectedIds.length === 0}
-            size="lg"
+            size={compact ? "md" : "lg"}
             className="ml-auto w-full sm:w-auto"
           >
             {submitting ? "Checking..." : "Submit Answer"}

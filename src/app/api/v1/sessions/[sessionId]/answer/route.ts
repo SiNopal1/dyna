@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { shuffleQuestionOptions } from "@/lib/game-engine/shuffleOptions";
 
 const AnswerSchema = z.object({
   questionId: z.string().uuid(),
@@ -36,5 +37,14 @@ export async function POST(
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
+
+  if (data && typeof data === "object" && "nextQuestion" in data && data.nextQuestion) {
+    const nq = data.nextQuestion as { id?: string; type?: string | null; options?: Array<{ id: string; text: string }> | null };
+    return NextResponse.json({
+      ...data,
+      nextQuestion: shuffleQuestionOptions(nq, `${sessionId}:${nq.id ?? ""}`),
+    });
+  }
+
   return NextResponse.json(data);
 }

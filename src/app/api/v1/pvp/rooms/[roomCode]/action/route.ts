@@ -43,6 +43,20 @@ const ActionSchema = z.discriminatedUnion("action", [
     participantId: z.string().uuid(),
     guestToken: z.string().nullable().optional(),
   }),
+  z.object({
+    action: z.literal("place_bet"),
+    roomId: z.string().uuid(),
+    participantId: z.string().uuid(),
+    wager: z.number().int().min(1).max(500),
+    guestToken: z.string().nullable().optional(),
+  }),
+  z.object({
+    action: z.literal("pick_chest"),
+    roomId: z.string().uuid(),
+    participantId: z.string().uuid(),
+    chestIndex: z.number().int().min(0).max(2),
+    guestToken: z.string().nullable().optional(),
+  }),
 ]);
 
 export async function POST(request: NextRequest) {
@@ -116,6 +130,26 @@ export async function POST(request: NextRequest) {
       rpcArgs = {
         p_room_id: p.roomId,
         p_participant_id: p.participantId,
+        p_guest_token: p.guestToken ?? null,
+      };
+      break;
+    case "place_bet":
+      rpcName = "pvp_mode_action";
+      rpcArgs = {
+        p_room_id: p.roomId,
+        p_participant_id: p.participantId,
+        p_mode_action: "place_bet",
+        p_payload: { wager: p.wager },
+        p_guest_token: p.guestToken ?? null,
+      };
+      break;
+    case "pick_chest":
+      rpcName = "pvp_mode_action";
+      rpcArgs = {
+        p_room_id: p.roomId,
+        p_participant_id: p.participantId,
+        p_mode_action: "pick_chest",
+        p_payload: { chestIndex: p.chestIndex },
         p_guest_token: p.guestToken ?? null,
       };
       break;
