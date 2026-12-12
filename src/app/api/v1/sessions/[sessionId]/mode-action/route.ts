@@ -4,8 +4,29 @@ import { createClient } from "@/lib/supabase/server";
 
 const ModeActionSchema = z.discriminatedUnion("action", [
   z.object({
-    action: z.literal("buy_upgrade"),
-    upgradeKey: z.enum(["COIN_MULTIPLIER", "AUTO_MINER", "STREAK_SHIELD"]),
+    action: z.literal("buy_asset"),
+    assetKey: z.enum([
+      "RESEARCH_LAB",
+      "DATA_CENTER",
+      "VENTURE_FUND",
+      "MEDIA_AGENCY",
+      "RISK_DESK",
+      "SYNERGY_HUB",
+    ]),
+    guestToken: z.string().trim().optional().nullable(),
+  }),
+  z.object({
+    action: z.literal("resolve_event"),
+    choiceId: z.string().trim().min(1).max(64),
+    guestToken: z.string().trim().optional().nullable(),
+  }),
+  z.object({
+    action: z.literal("select_contract"),
+    contractId: z.string().trim().min(1).max(64),
+    guestToken: z.string().trim().optional().nullable(),
+  }),
+  z.object({
+    action: z.literal("market_disrupt"),
     guestToken: z.string().trim().optional().nullable(),
   }),
   z.object({
@@ -35,8 +56,14 @@ export async function POST(
     );
   }
 
-  const p_payload =
-    parsed.data.action === "buy_upgrade" ? { upgradeKey: parsed.data.upgradeKey } : {};
+  let p_payload: Record<string, string> = {};
+  if (parsed.data.action === "buy_asset") {
+    p_payload = { assetKey: parsed.data.assetKey };
+  } else if (parsed.data.action === "resolve_event") {
+    p_payload = { choiceId: parsed.data.choiceId };
+  } else if (parsed.data.action === "select_contract") {
+    p_payload = { contractId: parsed.data.contractId };
+  }
 
   const { data, error } = await supabase.rpc("session_mode_action", {
     p_session_id: sessionId,

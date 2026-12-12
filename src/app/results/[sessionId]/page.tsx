@@ -3,10 +3,17 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Award, BookOpen, CheckCircle2, Flame, RotateCcw, UserPlus, XCircle } from "lucide-react";
+import { Award, BookOpen, CheckCircle2, Coins, Flame, RotateCcw, Sparkles, Swords, Target, UserPlus, XCircle } from "lucide-react";
 import { getOrCreateGuestToken } from "@/lib/guestToken";
 import { calculateLevelProgress } from "@/lib/game-engine/progression";
-import { SINGLE_PLAYER_MODES, type SinglePlayerModeKey } from "@/lib/game-engine/modes";
+import {
+  SINGLE_PLAYER_MODES,
+  TYCOON_SYNERGY_META,
+  TYCOON_TIER_META,
+  type SinglePlayerModeKey,
+  type TycoonSynergyKey,
+  type TycoonTier,
+} from "@/lib/game-engine/modes";
 import { Badge, Card } from "@/components/ui/Card";
 import { Pagination } from "@/components/ui/Pagination";
 
@@ -30,6 +37,7 @@ interface SessionResultsData {
   bankTitle: string;
   gameMode?: SinglePlayerModeKey;
   modeState?: {
+    version?: number;
     outcome?: "PLAYING" | "WON" | "LOST" | "COMPLETED";
     questionsAnswered?: number;
     cycle?: number;
@@ -40,6 +48,11 @@ interface SessionResultsData {
     waterLevel?: number;
     netWorth?: number;
     targetCoins?: number;
+    coins?: number;
+    investedValue?: number;
+    tier?: TycoonTier;
+    activeSynergies?: TycoonSynergyKey[];
+    rival?: { name: string; netWorth: number };
   };
   isGuest: boolean;
   totalScore: number;
@@ -232,6 +245,65 @@ export default function ResultsPage() {
           )
         )}
       </Card>
+
+      {data.gameMode === "KNOWLEDGE_TYCOON" && data.modeState?.version === 2 && (
+        <Card className="border-[#5c4820]/60">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Coins className="h-5 w-5 text-[#f59e0b]" aria-hidden="true" />
+              <h2 className="font-display text-lg font-bold text-ink">
+                Knowledge Tycoon Empire Summary
+              </h2>
+            </div>
+            {data.modeState.tier && (
+              <Badge tone="amber">Tier: {TYCOON_TIER_META[data.modeState.tier].label}</Badge>
+            )}
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-lg border border-line bg-subtle/60 p-3.5">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-ink-muted">
+                <Target className="h-3.5 w-3.5 text-[#f59e0b]" aria-hidden="true" />
+                Final Net Worth
+              </p>
+              <p className="mt-1 font-mono text-xl font-bold text-ink tabular-nums">
+                {data.modeState.netWorth ?? 0}c
+                <span className="ml-1.5 text-xs font-normal text-ink-muted">
+                  / {data.modeState.targetCoins ?? 1800}c IPO
+                </span>
+              </p>
+            </div>
+
+            <div className="rounded-lg border border-line bg-subtle/60 p-3.5">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-ink-muted">
+                <Swords className="h-3.5 w-3.5 text-[#38bdf8]" aria-hidden="true" />
+                {data.modeState.rival?.name ?? "Rival AI"} Valuation
+              </p>
+              <p className="mt-1 font-mono text-xl font-bold text-ink tabular-nums">
+                {data.modeState.rival?.netWorth ?? 0}c
+              </p>
+            </div>
+
+            <div className="rounded-lg border border-line bg-subtle/60 p-3.5">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-ink-muted">
+                <Sparkles className="h-3.5 w-3.5 text-[#4ade80]" aria-hidden="true" />
+                Active Synergies
+              </p>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {data.modeState.activeSynergies && data.modeState.activeSynergies.length > 0 ? (
+                  data.modeState.activeSynergies.map((syn) => (
+                    <Badge key={syn} tone="emerald">
+                      {TYCOON_SYNERGY_META[syn].name}
+                    </Badge>
+                  ))
+                ) : (
+                  <span className="text-xs text-ink-muted">None unlocked</span>
+                )}
+              </div>
+            </div>
+          </div>
+        </Card>
+      )}
 
       {needsReview.length > 0 && (
         <Card className="border-signal/40">
