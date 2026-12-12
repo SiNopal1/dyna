@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -24,6 +24,7 @@ import {
   type TycoonUpgradeKey,
 } from "@/lib/game-engine/modes";
 import { QuestionCard, type SanitizedQuestion } from "@/components/gameplay/QuestionCard";
+import { EndlessScrollFeed, type EndlessSlide } from "@/components/gameplay/EndlessScrollFeed";
 import { SinglePlayerModeHud } from "@/components/gameplay/SinglePlayerModeHud";
 import { SuperpowerBar } from "@/components/gameplay/SuperpowerBar";
 import { Badge, Card } from "@/components/ui/Card";
@@ -68,6 +69,10 @@ export default function SinglePlayerSessionPage() {
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [feedback, setFeedback] = useState<FeedbackPayload | null>(null);
+  const [endlessSlides, setEndlessSlides] = useState<EndlessSlide[]>([]);
+  const [activeEndlessTurn, setActiveEndlessTurn] = useState<number>(0);
+  const [startedTimerTurn, setStartedTimerTurn] = useState<number | null>(null);
+  const scrollToTurnRef = useRef<((turnIndex: number) => void) | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [finishing, setFinishing] = useState(false);
@@ -97,8 +102,23 @@ export default function SinglePlayerSessionPage() {
     setTotalScore(json.totalScore);
     setStreak(json.currentStreak);
     setSuperpowerState(json.superpowerState);
-    setGameMode((json.gameMode as SinglePlayerModeKey) || "CLASSIC");
+    const loadedMode = (json.gameMode as SinglePlayerModeKey) || "CLASSIC";
+    setGameMode(loadedMode);
     setModeState(json.modeState || {});
+    if (loadedMode === "ENDLESS" && json.question) {
+      const initialCycle = (json.modeState as EndlessModeState | null)?.cycle ?? 1;
+      setEndlessSlides([
+        {
+          turnIndex: json.currentIndex,
+          cycle: initialCycle,
+          question: json.question,
+          selectedIds: [],
+          feedback: null,
+        },
+      ]);
+      setActiveEndlessTurn(json.currentIndex);
+      setStartedTimerTurn(json.currentIndex);
+    }
     const tl = json.config?.timeLimitSeconds ?? 0;
     setTimeLimitSec(tl);
     if (tl > 0 && json.questionStartedAt) {
@@ -114,8 +134,24 @@ export default function SinglePlayerSessionPage() {
     loadSession();
   }, [loadSession]);
 
+  const activeEndlessSlide =
+    gameMode === "ENDLESS"
+      ? endlessSlides.find((s) => s.turnIndex === activeEndlessTurn) ?? null
+      : null;
+
   useEffect(() => {
-    if (timeLimitSec <= 0 || feedback || loading || !question) return;
+    if (timeLimitSec <= 0 || loading) return;
+    if (gameMode === "ENDLESS") {
+      if (
+        !activeEndlessSlide ||
+        activeEndlessSlide.feedback ||
+        activeEndlessTurn !== startedTimerTurn
+      ) {
+        return;
+      }
+    } else if (feedback || !question) {
+      return;
+    }
     const id = setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev === null) return null;
@@ -123,7 +159,16 @@ export default function SinglePlayerSessionPage() {
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [timeLimitSec, feedback, loading, question]);
+  }, [
+    timeLimitSec,
+    feedback,
+    loading,
+    question,
+    gameMode,
+    activeEndlessSlide,
+    activeEndlessTurn,
+    startedTimerTurn,
+  ]);
 
   const handleSubmit = useCallback(async () => {
     if (!question || submitting || feedback) return;
@@ -171,11 +216,152 @@ export default function SinglePlayerSessionPage() {
     setSecondsLeft(timeLimitSec > 0 ? timeLimitSec : null);
   }, [feedback, router, sessionId, timeLimitSec]);
 
+  const handleEndlessToggleOption = useCallback((turnIndex: number, optId: string) => {
+    setEndlessSlides((prev) =>
+      prev.map((slide) => {
+        if (slide.turnIndex !== turnIndex || slide.feedback) return slide;
+        if (slide.question.type === "MULTIPLE_SELECTION") {
+          const nextSelected = slide.selectedIds.includes(optId)
+            ? slide.selectedIds.filter((x) => x !== optId)
+            : [...slide.selectedIds, optId];
+          return { ...slide, selectedIds: nextSelected };
+        }
+        return { ...slide, selectedIds: [optId] };
+      }),
+    );
+  }, []);
+
+  const handleEndlessSubmit = useCallback(
+    async (turnIndex: number) => {
+      const targetSlide = endlessSlides.find((s) => s.turnIndex === turnIndex);
+      if (!targetSlide || targetSlide.feedback || submitting) return;
+      setSubmitting(true);
+      setError(null);
+      try {
+        const guestToken = getOrCreateGuestToken();
+        const res = await fetch(`/api/v1/sessions/${sessionId}/answer`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            questionId: targetSlide.question.id,
+            selectedOptionIds: targetSlide.selectedIds,
+            guestToken,
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          setError(json.error || "Failed to submit answer");
+          return;
+        }
+
+        setTotalScore(json.totalScore);
+        setStreak(json.streakAfter);
+        setSuperpowerState(json.superpowerState);
+        if (json.gameMode) setGameMode(json.gameMode);
+        if (json.modeState !== undefined) setModeState(json.modeState);
+        setSecondsLeft(null);
+
+        const nextTurnIndex =
+          typeof json.currentIndex === "number" ? json.currentIndex : turnIndex + 1;
+        const nextCycle =
+          (json.modeState as EndlessModeState | null)?.cycle ?? targetSlide.cycle;
+
+        setEndlessSlides((prev) => {
+          const updated = prev.map((s) =>
+            s.turnIndex === turnIndex
+              ? {
+                  ...s,
+                  feedback: {
+                    isCorrect: json.isCorrect,
+                    isPartial: json.isPartial,
+                    correctnessRatio: json.correctnessRatio,
+                    correctOptionIds: json.correctOptionIds,
+                    explanation: json.explanation,
+                    basePoints: json.basePoints,
+                    speedBonus: json.speedBonus,
+                    streakMultiplier: json.streakMultiplier,
+                    superpowerMultiplier: json.superpowerMultiplier,
+                    pointsAwarded: json.pointsAwarded,
+                    streakAfter: json.streakAfter,
+                  },
+                }
+              : s,
+          );
+
+          if (json.nextQuestion) {
+            const alreadyAppended = updated.some((s) => s.turnIndex === nextTurnIndex);
+            if (!alreadyAppended) {
+              updated.push({
+                turnIndex: nextTurnIndex,
+                cycle: nextCycle,
+                question: json.nextQuestion,
+                selectedIds: [],
+                feedback: null,
+              });
+            }
+          }
+
+          return updated;
+        });
+      } catch {
+        setError("Network error while submitting answer.");
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [endlessSlides, submitting, sessionId],
+  );
+
+  const handleActiveEndlessTurnChange = useCallback(
+    (turnIndex: number) => {
+      setActiveEndlessTurn(turnIndex);
+      setCurrentIndex(turnIndex);
+
+      const target = endlessSlides.find((s) => s.turnIndex === turnIndex);
+      if (target && !target.feedback && startedTimerTurn !== turnIndex) {
+        setStartedTimerTurn(turnIndex);
+        if (timeLimitSec > 0) {
+          setSecondsLeft(timeLimitSec);
+        }
+      }
+
+      if (
+        endlessSlides.length > 35 &&
+        endlessSlides[endlessSlides.length - 1]?.turnIndex === turnIndex
+      ) {
+        setEndlessSlides((prev) => (prev.length > 35 ? prev.slice(-30) : prev));
+      }
+    },
+    [endlessSlides, startedTimerTurn, timeLimitSec],
+  );
+
   useEffect(() => {
-    if (secondsLeft === 0 && !feedback && !submitting && question) {
+    if (secondsLeft !== 0 || submitting) return;
+    if (gameMode === "ENDLESS") {
+      if (
+        activeEndlessSlide &&
+        !activeEndlessSlide.feedback &&
+        activeEndlessTurn === startedTimerTurn
+      ) {
+        handleEndlessSubmit(activeEndlessSlide.turnIndex);
+      }
+      return;
+    }
+    if (!feedback && question) {
       handleSubmit();
     }
-  }, [secondsLeft, feedback, submitting, question, handleSubmit]);
+  }, [
+    secondsLeft,
+    feedback,
+    submitting,
+    question,
+    handleSubmit,
+    gameMode,
+    activeEndlessSlide,
+    activeEndlessTurn,
+    startedTimerTurn,
+    handleEndlessSubmit,
+  ]);
 
   function handleToggleOption(optId: string) {
     if (!question || feedback) return;
@@ -190,6 +376,47 @@ export default function SinglePlayerSessionPage() {
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
+      if (gameMode === "ENDLESS") {
+        const pos = endlessSlides.findIndex((s) => s.turnIndex === activeEndlessTurn);
+        const currentSlide = pos >= 0 ? endlessSlides[pos] : null;
+        if (!currentSlide) return;
+
+        if (currentSlide.feedback) {
+          if (e.key === "Enter" || e.key === "ArrowDown") {
+            const nextSlide = endlessSlides[pos + 1];
+            if (nextSlide) {
+              e.preventDefault();
+              scrollToTurnRef.current?.(nextSlide.turnIndex);
+            }
+          } else if (e.key === "ArrowUp") {
+            const prevSlide = endlessSlides[pos - 1];
+            if (prevSlide) {
+              e.preventDefault();
+              scrollToTurnRef.current?.(prevSlide.turnIndex);
+            }
+          }
+          return;
+        }
+
+        if (e.key === "ArrowUp") {
+          const prevSlide = endlessSlides[pos - 1];
+          if (prevSlide) {
+            e.preventDefault();
+            scrollToTurnRef.current?.(prevSlide.turnIndex);
+          }
+          return;
+        }
+
+        const num = Number(e.key);
+        if (num >= 1 && num <= currentSlide.question.options.length) {
+          handleEndlessToggleOption(currentSlide.turnIndex, currentSlide.question.options[num - 1].id);
+        } else if (e.key === "Enter" && currentSlide.selectedIds.length > 0) {
+          e.preventDefault();
+          handleEndlessSubmit(currentSlide.turnIndex);
+        }
+        return;
+      }
+
       if (!question) return;
       if (feedback) {
         if (e.key === "Enter") {
@@ -209,7 +436,18 @@ export default function SinglePlayerSessionPage() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [question, feedback, selectedIds, handleSubmit, handleAdvance]);
+  }, [
+    gameMode,
+    endlessSlides,
+    activeEndlessTurn,
+    handleEndlessToggleOption,
+    handleEndlessSubmit,
+    question,
+    feedback,
+    selectedIds,
+    handleSubmit,
+    handleAdvance,
+  ]);
 
   async function handleActivateSuperpower(power: SuperpowerKey) {
     setError(null);
@@ -437,47 +675,85 @@ export default function SinglePlayerSessionPage() {
         </div>
       </header>
 
-      <main className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-2 sm:gap-2.5 sm:px-5 sm:py-3">
-        {error && (
-          <div
-            role="alert"
-            className="shrink-0 rounded-lg border border-[#fecaca] bg-[#fef2f2] px-3 py-1.5 text-xs text-[#991b1b] dark:border-[#7f1d1d] dark:bg-[#2d1215] dark:text-[#fca5a5]"
-          >
-            {error}
-          </div>
-        )}
+      {isEndless ? (
+        <main className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+          <EndlessScrollFeed
+            slides={endlessSlides}
+            activeTurnIndex={activeEndlessTurn}
+            superpowerState={superpowerState}
+            submitting={submitting}
+            error={error}
+            onActiveTurnChange={handleActiveEndlessTurnChange}
+            onToggleOption={handleEndlessToggleOption}
+            onSubmit={handleEndlessSubmit}
+            onActivateSuperpower={handleActivateSuperpower}
+            scrollToTurnRef={scrollToTurnRef}
+          />
+        </main>
+      ) : (
+        <main className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-2 sm:gap-2.5 sm:px-5 sm:py-3">
+          {error && (
+            <div
+              role="alert"
+              className="shrink-0 rounded-lg border border-[#fecaca] bg-[#fef2f2] px-3 py-1.5 text-xs text-[#991b1b] dark:border-[#7f1d1d] dark:bg-[#2d1215] dark:text-[#fca5a5]"
+            >
+              {error}
+            </div>
+          )}
 
-        {isSpecialMode ? (
-          <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 sm:gap-2.5 lg:grid-cols-[minmax(250px,310px)_minmax(0,1fr)] lg:items-center">
-            <aside className="flex min-h-0 min-w-0 flex-col gap-2 sm:gap-2.5">
-              <SinglePlayerModeHud
-                gameMode={gameMode}
-                modeState={modeState}
+          {isSpecialMode ? (
+            <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 sm:gap-2.5 lg:grid-cols-[minmax(250px,310px)_minmax(0,1fr)] lg:items-center">
+              <aside className="flex min-h-0 min-w-0 flex-col gap-2 sm:gap-2.5">
+                <SinglePlayerModeHud
+                  gameMode={gameMode}
+                  modeState={modeState}
+                  disabled={Boolean(feedback)}
+                  compact
+                  onBuyUpgrade={handleBuyTycoonUpgrade}
+                />
+                <div className="hidden lg:block">
+                  <SuperpowerBar
+                    state={superpowerState}
+                    disabled={Boolean(feedback)}
+                    compact
+                    orientation="vertical"
+                    onActivate={handleActivateSuperpower}
+                  />
+                </div>
+                <div className="lg:hidden">
+                  <SuperpowerBar
+                    state={superpowerState}
+                    disabled={Boolean(feedback)}
+                    compact
+                    orientation="horizontal"
+                    onActivate={handleActivateSuperpower}
+                  />
+                </div>
+              </aside>
+
+              <section className="flex min-h-0 min-w-0 flex-col justify-center gap-2 sm:gap-2.5">
+                <QuestionCard
+                  question={question}
+                  selectedIds={selectedIds}
+                  onToggleOption={handleToggleOption}
+                  onSubmit={handleSubmit}
+                  submitting={submitting}
+                  locked={Boolean(feedback)}
+                  revealCorrectIds={feedback?.correctOptionIds ?? null}
+                  compact
+                />
+                {feedbackBanner}
+              </section>
+            </div>
+          ) : (
+            <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col justify-center gap-2 sm:gap-2.5">
+              <SuperpowerBar
+                state={superpowerState}
                 disabled={Boolean(feedback)}
                 compact
-                onBuyUpgrade={handleBuyTycoonUpgrade}
+                orientation="horizontal"
+                onActivate={handleActivateSuperpower}
               />
-              <div className="hidden lg:block">
-                <SuperpowerBar
-                  state={superpowerState}
-                  disabled={Boolean(feedback)}
-                  compact
-                  orientation="vertical"
-                  onActivate={handleActivateSuperpower}
-                />
-              </div>
-              <div className="lg:hidden">
-                <SuperpowerBar
-                  state={superpowerState}
-                  disabled={Boolean(feedback)}
-                  compact
-                  orientation="horizontal"
-                  onActivate={handleActivateSuperpower}
-                />
-              </div>
-            </aside>
-
-            <section className="flex min-h-0 min-w-0 flex-col justify-center gap-2 sm:gap-2.5">
               <QuestionCard
                 question={question}
                 selectedIds={selectedIds}
@@ -489,31 +765,10 @@ export default function SinglePlayerSessionPage() {
                 compact
               />
               {feedbackBanner}
-            </section>
-          </div>
-        ) : (
-          <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col justify-center gap-2 sm:gap-2.5">
-            <SuperpowerBar
-              state={superpowerState}
-              disabled={Boolean(feedback)}
-              compact
-              orientation="horizontal"
-              onActivate={handleActivateSuperpower}
-            />
-            <QuestionCard
-              question={question}
-              selectedIds={selectedIds}
-              onToggleOption={handleToggleOption}
-              onSubmit={handleSubmit}
-              submitting={submitting}
-              locked={Boolean(feedback)}
-              revealCorrectIds={feedback?.correctOptionIds ?? null}
-              compact
-            />
-            {feedbackBanner}
-          </div>
-        )}
-      </main>
+            </div>
+          )}
+        </main>
+      )}
     </div>
   );
 }

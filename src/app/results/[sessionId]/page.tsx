@@ -244,7 +244,7 @@ export default function ResultsPage() {
           <div className="mt-4 space-y-3">
             {needsReview.map((item, idx) => (
               <div
-                key={item.questionId || idx}
+                key={`${item.questionId}-${idx}`}
                 className="rounded-lg border border-signal/30 bg-signal-soft/50 p-4 text-sm"
               >
                 <p className="font-semibold text-ink">{item.prompt}</p>
@@ -269,7 +269,7 @@ export default function ResultsPage() {
         <div className="mt-4 space-y-3">
           {pagedAnswers.map((item, idx) => (
             <div
-              key={item.questionId || idx}
+              key={`${item.questionId}-${idx}`}
               className="rounded-lg border border-line bg-subtle/40 p-4 text-sm"
             >
               <div className="flex items-start justify-between gap-3">

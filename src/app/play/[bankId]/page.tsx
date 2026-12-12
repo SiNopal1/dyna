@@ -170,9 +170,10 @@ function PlayConfigContent() {
                 Unlimited Questions
               </div>
               <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
-                Questions keep looping with fresh shuffles across cycles. Click{" "}
-                <strong className="text-ink">Finish &amp; Score</strong> at any time to end your run
-                and view your results.
+                Questions can repeat infinitely across cycles with fresh option shuffles. After
+                answering, scroll down to move to the next question, and click{" "}
+                <strong className="text-ink">Finish &amp; Score</strong> anytime to view your
+                results.
               </p>
             </div>
           ) : (
