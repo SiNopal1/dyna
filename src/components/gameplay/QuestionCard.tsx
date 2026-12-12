@@ -47,8 +47,8 @@ export function QuestionCard({
 
   return (
     <div
-      className={`min-w-0 rounded border border-line-strong bg-surface neon-card-ring ${
-        compact ? "flex min-h-0 flex-col p-3 sm:p-4" : "p-5 sm:p-7"
+      className={`min-w-0 shrink-0 rounded border border-line-strong bg-surface neon-card-ring ${
+        compact ? "flex flex-col p-3.5 sm:p-4" : "p-5 sm:p-7"
       }`}
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -68,8 +68,8 @@ export function QuestionCard({
       <h2
         className={
           compact
-            ? "mt-2 font-display text-[clamp(0.95rem,2.2vw,1.2rem)] font-semibold leading-snug text-ink break-words"
-            : "mt-4 font-display text-xl font-semibold leading-snug text-ink sm:text-2xl break-words"
+            ? "mt-2 font-display text-[clamp(0.95rem,2.2vw,1.2rem)] font-semibold leading-snug text-ink [overflow-wrap:anywhere]"
+            : "mt-4 font-display text-xl font-semibold leading-snug text-ink sm:text-2xl [overflow-wrap:anywhere]"
         }
       >
         {question.prompt}
@@ -130,7 +130,7 @@ export function QuestionCard({
                 >
                   {idx + 1}
                 </span>
-                <span className="min-w-0 break-words leading-snug">{opt.text}</span>
+                <span className="min-w-0 leading-snug [overflow-wrap:anywhere]">{opt.text}</span>
               </div>
 
               {isRevealed && isCorrectOpt && (

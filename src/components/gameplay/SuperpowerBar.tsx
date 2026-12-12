@@ -86,8 +86,8 @@ export function SuperpowerBar({
 
   return (
     <div
-      className={`min-w-0 rounded border border-line-strong bg-surface ${
-        compact ? "p-2 sm:p-3" : "p-3.5 sm:p-4"
+      className={`min-w-0 shrink-0 rounded border border-line-strong bg-surface ${
+        compact ? "p-2.5 sm:p-3" : "p-3.5 sm:p-4"
       }`}
     >
       <div className={`flex flex-wrap items-center justify-between gap-2 ${compact ? "mb-1.5" : "mb-3"}`}>
@@ -132,13 +132,31 @@ export function SuperpowerBar({
                     : "border-line-strong bg-subtle/70 text-ink hover:border-[#285d49] hover:bg-brand-soft/60"
               }`}
             >
-              <div className="flex w-full min-w-0 items-center justify-between gap-1">
-                <span className="inline-flex min-w-0 items-center gap-1 text-[11px] font-semibold sm:text-xs">
+              <div
+                className={`flex w-full min-w-0 items-center justify-between gap-1 ${
+                  compact && orientation === "horizontal" ? "flex-wrap sm:flex-nowrap" : ""
+                }`}
+              >
+                <span
+                  className={`inline-flex min-w-0 items-center gap-1 font-semibold ${
+                    compact && orientation === "horizontal"
+                      ? "text-[11px] leading-tight sm:text-xs"
+                      : "text-xs"
+                  }`}
+                >
                   <Icon
                     className={`h-3.5 w-3.5 shrink-0 ${item.active ? "text-[#cae6dc] light:text-[#285d49]" : "text-ink-secondary"}`}
                     aria-hidden="true"
                   />
-                  <span className="truncate">{item.label}</span>
+                  <span
+                    className={
+                      compact && orientation === "horizontal"
+                        ? "hidden sm:inline sm:truncate"
+                        : "truncate"
+                    }
+                  >
+                    {item.label}
+                  </span>
                 </span>
                 {item.active ? (
                   <span className="shrink-0 rounded-full bg-[#285d49] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white tabular-nums sm:px-2 sm:text-[11px]">
@@ -154,6 +172,11 @@ export function SuperpowerBar({
                   </span>
                 )}
               </div>
+              {compact && orientation === "horizontal" && (
+                <span className="mt-1 w-full text-[11px] font-semibold leading-tight text-ink sm:hidden">
+                  {item.label}
+                </span>
+              )}
               <span
                 className={`${
                   compact

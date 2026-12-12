@@ -9,7 +9,7 @@ const StartSessionSchema = z.object({
   guestName: z.string().trim().max(28).optional().nullable(),
   config: z
     .object({
-      questionCount: z.number().int().min(1).max(50).default(10),
+      questionCount: z.number().int().min(1).default(10),
       timeLimitSeconds: z.number().int().min(0).max(60).default(30),
       shuffle: z.boolean().default(true),
       gameMode: z
