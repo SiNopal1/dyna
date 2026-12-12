@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  Flag,
   Flame,
   Info,
   Timer,
@@ -18,6 +19,7 @@ import type { SuperpowerKey, SuperpowerState } from "@/lib/game-engine/gameConfi
 import { createInitialSuperpowerState } from "@/lib/game-engine/superpowers";
 import {
   SINGLE_PLAYER_MODES,
+  type EndlessModeState,
   type SinglePlayerModeKey,
   type TycoonUpgradeKey,
 } from "@/lib/game-engine/modes";
@@ -68,6 +70,7 @@ export default function SinglePlayerSessionPage() {
   const [feedback, setFeedback] = useState<FeedbackPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [finishing, setFinishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadSession = useCallback(async () => {
@@ -240,6 +243,30 @@ export default function SinglePlayerSessionPage() {
     if (json.modeState !== undefined) setModeState(json.modeState);
   }
 
+  async function handleFinishEndless() {
+    if (finishing) return;
+    setFinishing(true);
+    setError(null);
+    try {
+      const guestToken = getOrCreateGuestToken();
+      const res = await fetch(`/api/v1/sessions/${sessionId}/mode-action`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "finish_endless", guestToken }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || "Could not finish endless run");
+        setFinishing(false);
+        return;
+      }
+      router.push(`/results/${sessionId}`);
+    } catch {
+      setError("Network error while finishing endless run.");
+      setFinishing(false);
+    }
+  }
+
   if (loading) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12">
@@ -262,9 +289,13 @@ export default function SinglePlayerSessionPage() {
     );
   }
 
-  const progressPct = Math.round(((currentIndex + (feedback ? 1 : 0)) / totalQuestions) * 100);
+  const isEndless = gameMode === "ENDLESS";
+  const endlessState = isEndless ? (modeState as EndlessModeState | null) : null;
+  const progressPct = isEndless
+    ? 100
+    : Math.round(((currentIndex + (feedback ? 1 : 0)) / totalQuestions) * 100);
   const modeMeta = SINGLE_PLAYER_MODES.find((m) => m.key === gameMode);
-  const isSpecialMode = gameMode !== "CLASSIC";
+  const isSpecialMode = gameMode !== "CLASSIC" && !isEndless;
 
   const feedbackBanner = feedback ? (
     <Card
@@ -318,7 +349,7 @@ export default function SinglePlayerSessionPage() {
         </div>
 
         <Button onClick={handleAdvance} size="md" className="min-h-11 w-full shrink-0 sm:w-auto">
-          {feedback.completed ? "View Results" : "Next Question"}
+          {!isEndless && feedback.completed ? "View Results" : "Next Question"}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
@@ -341,9 +372,14 @@ export default function SinglePlayerSessionPage() {
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 sm:gap-2">
                 <p className="truncate text-xs font-medium text-ink-muted">{bankTitle}</p>
-                {isSpecialMode && modeMeta && (
+                {(isSpecialMode || isEndless) && modeMeta && (
                   <Badge tone="blue" className="hidden shrink-0 sm:inline-flex">
                     {modeMeta.name}
+                  </Badge>
+                )}
+                {isEndless && endlessState && endlessState.cycle > 1 && (
+                  <Badge tone="amber" className="hidden shrink-0 sm:inline-flex">
+                    Cycle {endlessState.cycle}
                   </Badge>
                 )}
               </div>
@@ -351,7 +387,7 @@ export default function SinglePlayerSessionPage() {
                 Q{" "}
                 <span className="font-mono text-brand dark:text-[#93bce8]">{currentIndex + 1}</span>{" "}
                 <span className="font-sans text-xs font-normal text-ink-muted">
-                  / {totalQuestions}
+                  {isEndless ? "· ∞" : `/ ${totalQuestions}`}
                 </span>
               </p>
             </div>
@@ -378,6 +414,19 @@ export default function SinglePlayerSessionPage() {
               <Trophy className="h-3.5 w-3.5 text-brand dark:text-[#93bce8]" aria-hidden="true" />
               {totalScore}
             </div>
+            {isEndless && (
+              <Button
+                size="sm"
+                variant="signal"
+                onClick={handleFinishEndless}
+                disabled={finishing}
+                className="min-h-11 px-2.5 text-xs sm:px-3.5"
+              >
+                <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">{finishing ? "Finishing..." : "Finish & Score"}</span>
+                <span className="sm:hidden">{finishing ? "..." : "Finish"}</span>
+              </Button>
+            )}
           </div>
         </div>
         <div className="h-1 w-full bg-subtle">

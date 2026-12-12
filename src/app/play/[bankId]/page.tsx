@@ -3,7 +3,7 @@
 import { useEffect, useState, Suspense } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { Play, Shuffle, Swords, Timer } from "lucide-react";
+import { Infinity as InfinityIcon, Play, Shuffle, Swords, Timer } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getOrCreateGuestToken, getSavedGuestName, saveGuestName } from "@/lib/guestToken";
 import { SINGLE_PLAYER_MODES, type SinglePlayerModeKey } from "@/lib/game-engine/modes";
@@ -163,22 +163,36 @@ function PlayConfigContent() {
             </div>
           )}
 
-          <div>
-            <label htmlFor="q-count" className="block text-sm font-semibold text-ink">
-              Number of Questions
-            </label>
-            <input
-              id="q-count"
-              type="number"
-              min={1}
-              max={Math.max(1, maxQuestions)}
-              value={questionCount}
-              onChange={(e) =>
-                setQuestionCount(Math.max(1, Math.min(maxQuestions, Number(e.target.value) || 1)))
-              }
-              className="dyna-input mt-1.5 min-h-11 px-3.5 font-mono font-semibold"
-            />
-          </div>
+          {gameMode === "ENDLESS" ? (
+            <div className="rounded-lg border border-brand/30 bg-brand-soft/60 px-4 py-3 text-sm">
+              <div className="flex items-center gap-2 font-semibold text-ink">
+                <InfinityIcon className="h-4 w-4 text-brand dark:text-[#93bce8]" aria-hidden="true" />
+                Unlimited Questions
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
+                Questions keep looping with fresh shuffles across cycles. Click{" "}
+                <strong className="text-ink">Finish &amp; Score</strong> at any time to end your run
+                and view your results.
+              </p>
+            </div>
+          ) : (
+            <div>
+              <label htmlFor="q-count" className="block text-sm font-semibold text-ink">
+                Number of Questions
+              </label>
+              <input
+                id="q-count"
+                type="number"
+                min={1}
+                max={Math.max(1, maxQuestions)}
+                value={questionCount}
+                onChange={(e) =>
+                  setQuestionCount(Math.max(1, Math.min(maxQuestions, Number(e.target.value) || 1)))
+                }
+                className="dyna-input mt-1.5 min-h-11 px-3.5 font-mono font-semibold"
+              />
+            </div>
+          )}
 
           <div>
             <span className="block text-sm font-semibold text-ink">Game Mode</span>
