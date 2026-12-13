@@ -8,6 +8,66 @@ export interface SaveTheShipAnswerInput {
   activeSuperpowers: SuperpowerKey[];
 }
 
+export type ShipConditionTier = "low" | "medium" | "high";
+
+export interface ShipVisualCondition {
+  hullTier: ShipConditionTier;
+  waterTier: ShipConditionTier;
+  imageSrc: string;
+  tone: "emerald" | "amber" | "red";
+  statusLabel: string;
+}
+
+const SHIP_CONDITION_TIERS: readonly ShipConditionTier[] = ["high", "medium", "low"];
+
+export const SHIP_STATE_IMAGE_PATHS: readonly string[] = SHIP_CONDITION_TIERS.flatMap(
+  (waterTier) =>
+    SHIP_CONDITION_TIERS.map(
+      (hullTier) => `/images/ship/states/hull-${hullTier}-water-${waterTier}.webp`,
+    ),
+);
+
+export function getShipVisualCondition(
+  hullIntegrity: number,
+  waterLevel: number,
+): ShipVisualCondition {
+  const hullTier: ShipConditionTier =
+    hullIntegrity >= 67 ? "high" : hullIntegrity >= 34 ? "medium" : "low";
+  const waterTier: ShipConditionTier =
+    waterLevel < 34 ? "low" : waterLevel < 67 ? "medium" : "high";
+
+  let tone: ShipVisualCondition["tone"] = "emerald";
+  let statusLabel = "Ship Steady";
+
+  if (hullTier === "low" && waterTier === "high") {
+    tone = "red";
+    statusLabel = "Critical — Sinking!";
+  } else if (waterTier === "high") {
+    tone = "red";
+    statusLabel = "Flooding!";
+  } else if (hullTier === "low") {
+    tone = "red";
+    statusLabel = "Hull Critical!";
+  } else if (hullTier === "medium" && waterTier === "medium") {
+    tone = "amber";
+    statusLabel = "Damaged & Flooding";
+  } else if (waterTier === "medium") {
+    tone = "amber";
+    statusLabel = "Taking On Water";
+  } else if (hullTier === "medium") {
+    tone = "amber";
+    statusLabel = "Hull Damaged";
+  }
+
+  return {
+    hullTier,
+    waterTier,
+    imageSrc: `/images/ship/states/hull-${hullTier}-water-${waterTier}.webp`,
+    tone,
+    statusLabel,
+  };
+}
+
 function clampPct(value: number): number {
   return Math.max(0, Math.min(100, Math.round(value * 10) / 10));
 }

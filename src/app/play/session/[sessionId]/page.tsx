@@ -596,7 +596,7 @@ export default function SinglePlayerSessionPage() {
 
   return (
     <div className="fixed inset-0 z-50 flex h-dvh w-full flex-col overflow-hidden bg-canvas pb-[env(safe-area-inset-bottom)]">
-      <header className="shrink-0 border-b border-line bg-surface">
+      <header className="relative z-10 shrink-0 border-b border-line bg-surface">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-1.5 sm:gap-3 sm:px-5 sm:py-2">
           <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
             <Link
@@ -691,11 +691,25 @@ export default function SinglePlayerSessionPage() {
           />
         </main>
       ) : (
-        <main className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-2.5 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-3 sm:gap-3 sm:px-5 sm:py-4">
+        <main className="relative mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-2.5 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-3 sm:gap-3 sm:px-5 sm:py-4">
+          {gameMode === "SAVE_THE_SHIP" && (
+            <div
+              className="pointer-events-none fixed inset-0 z-0 select-none overflow-hidden"
+              aria-hidden="true"
+            >
+              <img
+                src="/images/ship/bg.jpeg"
+                alt=""
+                className="h-full w-full object-cover object-center opacity-70"
+              />
+              <div className="absolute inset-0 bg-canvas/82 dark:bg-canvas/85" />
+            </div>
+          )}
+
           {error && (
             <div
               role="alert"
-              className="shrink-0 rounded-lg border border-[#fecaca] bg-[#fef2f2] px-3 py-1.5 text-xs text-[#991b1b] dark:border-[#7f1d1d] dark:bg-[#2d1215] dark:text-[#fca5a5]"
+              className="relative z-10 shrink-0 rounded-lg border border-[#fecaca] bg-[#fef2f2] px-3 py-1.5 text-xs text-[#991b1b] dark:border-[#7f1d1d] dark:bg-[#2d1215] dark:text-[#fca5a5]"
             >
               {error}
             </div>
@@ -703,8 +717,8 @@ export default function SinglePlayerSessionPage() {
 
           {isSpecialMode ? (
             <div
-              className={`my-auto grid w-full shrink-0 grid-cols-1 gap-2.5 pb-4 sm:gap-3 sm:pb-0 ${
-                gameMode === "KNOWLEDGE_TYCOON"
+              className={`relative z-10 my-auto grid w-full shrink-0 grid-cols-1 gap-2.5 pb-4 sm:gap-3 sm:pb-0 ${
+                gameMode === "KNOWLEDGE_TYCOON" || gameMode === "SAVE_THE_SHIP"
                   ? "lg:grid-cols-[minmax(300px,360px)_minmax(0,1fr)] lg:items-start"
                   : "lg:grid-cols-[minmax(250px,310px)_minmax(0,1fr)] lg:items-center"
               }`}

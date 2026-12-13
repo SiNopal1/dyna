@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Award, BookOpen, CheckCircle2, Coins, Flame, RotateCcw, Sparkles, Swords, Target, UserPlus, XCircle } from "lucide-react";
+import { Anchor, Award, BookOpen, CheckCircle2, Coins, Droplets, Flame, RotateCcw, Sparkles, Swords, Target, UserPlus, XCircle } from "lucide-react";
 import { getOrCreateGuestToken } from "@/lib/guestToken";
 import { calculateLevelProgress } from "@/lib/game-engine/progression";
 import {
@@ -14,6 +14,7 @@ import {
   type TycoonSynergyKey,
   type TycoonTier,
 } from "@/lib/game-engine/modes";
+import { SaveTheShipVisual } from "@/components/gameplay/SaveTheShipVisual";
 import { Badge, Card } from "@/components/ui/Card";
 import { Pagination } from "@/components/ui/Pagination";
 
@@ -245,6 +246,49 @@ export default function ResultsPage() {
           )
         )}
       </Card>
+
+      {data.gameMode === "SAVE_THE_SHIP" &&
+        typeof data.modeState?.hullIntegrity === "number" &&
+        typeof data.modeState?.waterLevel === "number" && (
+          <Card className="border-brand/40">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Anchor className="h-5 w-5 text-brand dark:text-[#93bce8]" aria-hidden="true" />
+                <h2 className="font-display text-lg font-bold text-ink">
+                  Final Ship Condition
+                </h2>
+              </div>
+              {modeOutcome === "WON" && <Badge tone="emerald">Ship Saved</Badge>}
+              {modeOutcome === "LOST" && <Badge tone="red">Ship Sank</Badge>}
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,340px)_minmax(0,1fr)] sm:items-center">
+              <SaveTheShipVisual
+                hullIntegrity={data.modeState.hullIntegrity}
+                waterLevel={data.modeState.waterLevel}
+                outcome={modeOutcome === "WON" || modeOutcome === "LOST" ? modeOutcome : "PLAYING"}
+              />
+
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-1">
+                <div className="rounded-lg border border-line bg-subtle/60 p-3.5">
+                  <p className="text-xs font-medium text-ink-muted">Final Hull Integrity</p>
+                  <p className="mt-1 font-mono text-2xl font-bold text-ink tabular-nums">
+                    {data.modeState.hullIntegrity}%
+                  </p>
+                </div>
+                <div className="rounded-lg border border-line bg-subtle/60 p-3.5">
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-ink-muted">
+                    <Droplets className="h-3.5 w-3.5 text-[#38bdf8]" aria-hidden="true" />
+                    Final Water Level
+                  </p>
+                  <p className="mt-1 font-mono text-2xl font-bold text-ink tabular-nums">
+                    {data.modeState.waterLevel}%
+                  </p>
+                </div>
+              </div>
+            </div>
+          </Card>
+        )}
 
       {data.gameMode === "KNOWLEDGE_TYCOON" && data.modeState?.version === 2 && (
         <Card className="border-[#5c4820]/60">

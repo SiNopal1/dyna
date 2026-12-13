@@ -8,6 +8,7 @@ import {
   buyTycoonAsset,
   clampHighStakesWager,
   computeHighStakesDelta,
+  getShipVisualCondition,
   getTycoonAssetCost,
   initBossRaidState,
   initEndlessState,
@@ -15,6 +16,7 @@ import {
   initSaveTheShipState,
   resolveTycoonEvent,
   selectTycoonContract,
+  SHIP_STATE_IMAGE_PATHS,
   triggerTycoonDisrupt,
 } from "../modes";
 
@@ -135,6 +137,45 @@ describe("Save the Ship", () => {
       new Date(t0.getTime() + 8000),
     );
     expect(state.outcome).toBe("WON");
+  });
+
+  it("maps all 9 hull and water tiers and boundary thresholds to visual conditions", () => {
+    expect(SHIP_STATE_IMAGE_PATHS).toHaveLength(9);
+
+    const matrix: Array<{
+      hull: number;
+      water: number;
+      hullTier: "low" | "medium" | "high";
+      waterTier: "low" | "medium" | "high";
+      tone: "emerald" | "amber" | "red";
+      statusLabel: string;
+    }> = [
+      { hull: 100, water: 0, hullTier: "high", waterTier: "low", tone: "emerald", statusLabel: "Ship Steady" },
+      { hull: 67, water: 33, hullTier: "high", waterTier: "low", tone: "emerald", statusLabel: "Ship Steady" },
+      { hull: 66, water: 0, hullTier: "medium", waterTier: "low", tone: "amber", statusLabel: "Hull Damaged" },
+      { hull: 34, water: 33, hullTier: "medium", waterTier: "low", tone: "amber", statusLabel: "Hull Damaged" },
+      { hull: 33, water: 0, hullTier: "low", waterTier: "low", tone: "red", statusLabel: "Hull Critical!" },
+      { hull: 0, water: 33, hullTier: "low", waterTier: "low", tone: "red", statusLabel: "Hull Critical!" },
+      { hull: 100, water: 34, hullTier: "high", waterTier: "medium", tone: "amber", statusLabel: "Taking On Water" },
+      { hull: 67, water: 66, hullTier: "high", waterTier: "medium", tone: "amber", statusLabel: "Taking On Water" },
+      { hull: 66, water: 34, hullTier: "medium", waterTier: "medium", tone: "amber", statusLabel: "Damaged & Flooding" },
+      { hull: 34, water: 66, hullTier: "medium", waterTier: "medium", tone: "amber", statusLabel: "Damaged & Flooding" },
+      { hull: 33, water: 34, hullTier: "low", waterTier: "medium", tone: "red", statusLabel: "Hull Critical!" },
+      { hull: 100, water: 67, hullTier: "high", waterTier: "high", tone: "red", statusLabel: "Flooding!" },
+      { hull: 66, water: 67, hullTier: "medium", waterTier: "high", tone: "red", statusLabel: "Flooding!" },
+      { hull: 33, water: 67, hullTier: "low", waterTier: "high", tone: "red", statusLabel: "Critical — Sinking!" },
+      { hull: 0, water: 100, hullTier: "low", waterTier: "high", tone: "red", statusLabel: "Critical — Sinking!" },
+    ];
+
+    for (const c of matrix) {
+      const res = getShipVisualCondition(c.hull, c.water);
+      expect(res.hullTier).toBe(c.hullTier);
+      expect(res.waterTier).toBe(c.waterTier);
+      expect(res.tone).toBe(c.tone);
+      expect(res.statusLabel).toBe(c.statusLabel);
+      expect(res.imageSrc).toBe(`/images/ship/states/hull-${c.hullTier}-water-${c.waterTier}.webp`);
+      expect(SHIP_STATE_IMAGE_PATHS).toContain(res.imageSrc);
+    }
   });
 });
 

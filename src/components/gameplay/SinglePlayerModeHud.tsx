@@ -10,6 +10,7 @@ import type {
   TycoonActionPayload,
 } from "@/lib/game-engine/modes";
 import { KnowledgeTycoonHud } from "@/components/gameplay/KnowledgeTycoonHud";
+import { SaveTheShipVisual } from "@/components/gameplay/SaveTheShipVisual";
 import { Badge, Card } from "@/components/ui/Card";
 
 interface SinglePlayerModeHudProps {
@@ -162,6 +163,16 @@ function SaveTheShipHud({
         <span className="font-mono text-xs font-semibold text-ink-muted tabular-nums">
           +{state.leakRatePerSec.toFixed(1)}%/s
         </span>
+      </div>
+
+      <div className={compact ? "mt-2" : "mt-3"}>
+        <SaveTheShipVisual
+          hullIntegrity={state.hullIntegrity}
+          waterLevel={liveWater}
+          outcome={state.outcome}
+          lastEventType={state.lastEvent?.type ?? null}
+          compact={compact}
+        />
       </div>
 
       <div className={compact ? "mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-2.5 lg:grid-cols-1 lg:gap-2" : "mt-3 grid gap-3 sm:grid-cols-2"}>
