@@ -37,8 +37,8 @@ export const TYCOON_ASSETS: Record<
     name: "Research Lab",
     shortName: "Research",
     category: "Active",
-    description: "+0.4x answer coins/lv & +50% on HARD questions",
-    costs: [140, 320, 620],
+    description: "+25%/50%/75% answer coins & +30% on HARD",
+    costs: [140, 280, 460],
     maxLevel: 3,
   },
   DATA_CENTER: {
@@ -46,8 +46,8 @@ export const TYCOON_ASSETS: Record<
     name: "Data Center",
     shortName: "Data Ctr",
     category: "Dividend",
-    description: "+70c per-turn dividend/lv (anti-AFK)",
-    costs: [160, 360, 680],
+    description: "+65c / +145c / +240c per-turn dividend",
+    costs: [140, 260, 420],
     maxLevel: 3,
   },
   VENTURE_FUND: {
@@ -55,8 +55,8 @@ export const TYCOON_ASSETS: Record<
     name: "Venture Fund",
     shortName: "Venture",
     category: "Compound",
-    description: "+12%/18%/25% cash interest per turn (max 450c)",
-    costs: [180, 400, 740],
+    description: "+10%/15%/20% cash interest/turn (cap 180/280/400c)",
+    costs: [150, 300, 480],
     maxLevel: 3,
   },
   MEDIA_AGENCY: {
@@ -64,8 +64,8 @@ export const TYCOON_ASSETS: Record<
     name: "Media Agency",
     shortName: "Media",
     category: "Streak",
-    description: "1.3x/1.6x/2.0x answer coins at 3+ streak",
-    costs: [170, 380, 700],
+    description: "+25%/50%/80% answer coins at 3+ streak",
+    costs: [140, 280, 450],
     maxLevel: 3,
   },
   RISK_DESK: {
@@ -73,8 +73,8 @@ export const TYCOON_ASSETS: Record<
     name: "Risk Desk",
     shortName: "Risk Desk",
     category: "Hedge",
-    description: "Shields penalty on cooldown +150c/lv in Bear",
-    costs: [150, 340, 640],
+    description: "Shield on cooldown +35/75/120c/turn (2x in Bear)",
+    costs: [130, 250, 400],
     maxLevel: 3,
   },
   SYNERGY_HUB: {
@@ -82,8 +82,8 @@ export const TYCOON_ASSETS: Record<
     name: "Synergy Hub",
     shortName: "Synergy",
     category: "Combo",
-    description: "+20%/lv boost to all Lv.2+ assets",
-    costs: [240, 520, 900],
+    description: "+15%/30%/45% output boost when owning 2+ asset types",
+    costs: [180, 340, 540],
     maxLevel: 3,
   },
 };
@@ -108,36 +108,36 @@ export const TYCOON_MARKET_META: Record<
 > = {
   BULL: {
     label: "Bull Market",
-    shortTag: "BULL +40%",
-    effect: "+40% answer coins, +25% shop prices",
-    incomeMult: 1.4,
-    shopMult: 1.25,
+    shortTag: "BULL +25%",
+    effect: "+25% answer coins, +15% shop prices",
+    incomeMult: 1.25,
+    shopMult: 1.15,
   },
   BEAR: {
     label: "Tech Winter",
-    shortTag: "BEAR -35% SHOP",
-    effect: "-25% answer coins, -35% shop discount",
-    incomeMult: 0.75,
-    shopMult: 0.65,
+    shortTag: "BEAR -25% SHOP",
+    effect: "-20% answer coins, -25% shop discount",
+    incomeMult: 0.8,
+    shopMult: 0.75,
   },
   HYPE: {
     label: "AI Hype Wave",
-    shortTag: "HYPE 2x HARD/FAST",
-    effect: "2x coins on HARD or fast (<5s) answers",
+    shortTag: "HYPE +45% FAST/HARD",
+    effect: "+45% coins on HARD or fast (<=5s) answers",
     incomeMult: 1.0,
     shopMult: 1.0,
   },
   AUDIT: {
     label: "Audit Quarter",
-    shortTag: "AUDIT 10% TAX",
-    effect: "10% cash upkeep tax at end of quarter",
+    shortTag: "AUDIT 6% UPKEEP",
+    effect: "6% net-worth upkeep at quarter end (half w/ Risk Desk)",
     incomeMult: 1.0,
     shopMult: 1.0,
   },
   GRANT: {
     label: "Grant Season",
-    shortTag: "GRANT -50% 1x",
-    effect: "50% off 1 upgrade on your cheapest asset",
+    shortTag: "GRANT -40% 1x",
+    effect: "40% off 1 upgrade on your cheapest asset",
     incomeMult: 1.0,
     shopMult: 1.0,
   },
@@ -153,7 +153,7 @@ export const TYCOON_SYNERGY_META: Record<
   },
   VIRAL_UNICORN: {
     name: "Viral Unicorn",
-    description: "Fast answers (<=6s) earn +25% bonus answer coins.",
+    description: "Fast answers (<=6s) earn +20% bonus answer coins.",
   },
   CRISIS_PROFITEER: {
     name: "Crisis Profiteer",
@@ -169,8 +169,8 @@ export const TYCOON_TIER_META: Record<TycoonTier, { label: string }> = {
   UNICORN: { label: "Unicorn" },
 };
 
-export const TYCOON_DISRUPT_COST = 300;
-export const TYCOON_DISRUPT_COOLDOWN = 4;
+export const TYCOON_DISRUPT_COST = 220;
+export const TYCOON_DISRUPT_COOLDOWN = 3;
 
 const RIVAL_PROFILES: readonly { profile: TycoonRivalProfile; name: string }[] = [
   { profile: "STEADY_CORP", name: "SteadyCorp" },
@@ -229,36 +229,36 @@ function buildContractOffers(seed: number, turnCount: number): TycoonContract[] 
       title: "Speed Contractor",
       description: "Answer 2 questions in a row under 7s",
       target: 2,
-      rewardCoins: 400,
+      rewardCoins: 240,
       rewardAsset: null,
-      rewardLabel: "+400c",
+      rewardLabel: "+240c",
     },
     {
       type: "HARD_SOLVE",
       title: "Deep Tech Contract",
       description: "Answer 1 HARD question correctly",
       target: 1,
-      rewardCoins: 250,
+      rewardCoins: 160,
       rewardAsset: "RESEARCH_LAB",
-      rewardLabel: "+250c & +1 Research Lab",
+      rewardLabel: "+160c & +1 Research Lab",
     },
     {
       type: "CLEAN_STREAK",
       title: "Zero Defect SLA",
       description: "Get 3 correct answers in a row",
       target: 3,
-      rewardCoins: 350,
+      rewardCoins: 220,
       rewardAsset: null,
-      rewardLabel: "+350c & Risk Shield",
+      rewardLabel: "+220c & Risk Shield",
     },
     {
       type: "NO_SPEND",
       title: "Bootstrap Challenge",
       description: "Skip buying assets for 2 turns",
       target: 2,
-      rewardCoins: 320,
+      rewardCoins: 240,
       rewardAsset: null,
-      rewardLabel: "+320c Cash Grant",
+      rewardLabel: "+240c Cash Grant",
     },
   ];
 
@@ -295,14 +295,14 @@ function buildBoardroomEvent(
       choices: [
         {
           id: "ACCEPT_ANGEL",
-          label: "Take +450c Cash",
+          label: "Take +260c Cash",
           detail: "-20% answer coins for next 3 turns",
           tone: "amber",
         },
         {
           id: "REJECT_ANGEL",
           label: "Hold Equity",
-          detail: "+10% final Net Worth bonus at IPO",
+          detail: "+8% final Net Worth bonus at IPO",
           tone: "emerald",
         },
       ],
@@ -318,15 +318,15 @@ function buildBoardroomEvent(
       choices: [
         {
           id: "TAKE_RD_BET",
-          label: "Stake 200c",
-          detail: "Win +700c if next answer is correct",
-          cost: 200,
+          label: "Stake 150c",
+          detail: "Win +360c if next answer is correct",
+          cost: 150,
           tone: "brand",
         },
         {
           id: "PLAY_SAFE",
           label: "Advise Safely",
-          detail: "Collect +50c consulting fee",
+          detail: "Collect +80c consulting fee",
           tone: "neutral",
         },
       ],
@@ -344,18 +344,18 @@ function buildBoardroomEvent(
         id: `evt_${turnCount}_MERGER`,
         key,
         title: "Hostile Merger",
-        description: "Consolidate 1 asset level to surge a core division by +2 levels.",
+        description: "Consolidate 1 asset level to boost a core division by +1 level & +120c.",
         choices: [
           ...upgradeTargets.map((targetKey) => ({
             id: `MERGE_${targetKey}`,
-            label: `+2 ${TYCOON_ASSETS[targetKey].shortName}`,
+            label: `+1 ${TYCOON_ASSETS[targetKey].shortName} & +120c`,
             detail: "Sacrifice 1 level from another asset",
             tone: "brand" as const,
           })),
           {
             id: "DECLINE_MERGER",
             label: "Keep Structure",
-            detail: "Gain +60c efficiency rebate",
+            detail: "Gain +90c efficiency rebate",
             tone: "neutral",
           },
         ],
@@ -371,15 +371,15 @@ function buildBoardroomEvent(
     choices: [
       {
         id: "BUY_INTEL",
-        label: "Buy Intel (150c)",
-        detail: "Reveal next Market Phase + 1 Risk Shield",
-        cost: 150,
+        label: "Buy Intel (80c)",
+        detail: "Reveal next phase, Risk Shield & +1 Contract step",
+        cost: 80,
         tone: "amber",
       },
       {
         id: "SKIP_INTEL",
         label: "Pass",
-        detail: "Keep cash & earn +40c interest",
+        detail: "Keep cash & earn +60c interest",
         tone: "neutral",
       },
     ],
@@ -423,7 +423,7 @@ export function getTycoonAssetCost(
   const baseCost = TYCOON_ASSETS[assetKey].costs[level];
   const shopMult = TYCOON_MARKET_META[state.market.phase].shopMult;
   const grantTarget = getGrantDiscountAssetKey(state);
-  const grantMult = grantTarget === assetKey ? 0.5 : 1.0;
+  const grantMult = grantTarget === assetKey ? 0.6 : 1.0;
 
   return Math.max(25, Math.round((baseCost * shopMult * grantMult) / 5) * 5);
 }
@@ -434,15 +434,15 @@ export function initKnowledgeTycoonState(
 ): KnowledgeTycoonState {
   const safeTotal = Math.max(1, totalQuestions);
   const safeSeed = Math.abs(Math.floor(seed)) || 1;
-  const targetCoins = Math.max(1800, safeTotal * 360);
+  const targetCoins = Math.max(1500, safeTotal * 290);
   const rivalMeta = RIVAL_PROFILES[safeSeed % RIVAL_PROFILES.length];
 
   return {
     version: 2,
     seed: safeSeed,
-    coins: 150,
+    coins: 200,
     investedValue: 0,
-    netWorth: 150,
+    netWorth: 200,
     targetCoins,
     turnCount: 0,
     totalQuestions: safeTotal,
@@ -465,7 +465,7 @@ export function initKnowledgeTycoonState(
     rival: {
       profile: rivalMeta.profile,
       name: rivalMeta.name,
-      netWorth: 150,
+      netWorth: 200,
       lastDelta: 0,
       disruptCooldown: 0,
     },
@@ -495,14 +495,18 @@ export function applyKnowledgeTycoonAnswer(
   if (state.outcome !== "PLAYING") return state;
 
   const nextTurnCount = state.turnCount + 1;
-  const isIpoSprint = state.totalQuestions - nextTurnCount < 3;
-  const ipoMult = isIpoSprint ? 1.5 : 1.0;
+  const sprintWindow = state.totalQuestions >= 10 ? 3 : 2;
+  const isIpoSprint =
+    state.totalQuestions >= 4 && state.totalQuestions - nextTurnCount < sprintWindow;
+  const sprintPassiveMult = isIpoSprint ? 1.25 : 1.0;
 
   let coins = state.coins;
   const assets = { ...state.assets };
   const effects = { ...state.effects };
   const activeSynergies = computeActiveSynergies(assets);
-  const synergyBoost = 1 + assets.SYNERGY_HUB * 0.2;
+  const distinctOwned = TYCOON_ASSET_ORDER.filter((k) => assets[k] >= 1).length;
+  const hubActive = assets.SYNERGY_HUB >= 1 && distinctOwned >= 2;
+  const hubMult = hubActive ? 1 + assets.SYNERGY_HUB * 0.15 : 1.0;
 
   let answerCoins = 0;
   let dividendCoins = 0;
@@ -513,43 +517,45 @@ export function applyKnowledgeTycoonAnswer(
   let shielded = false;
 
   if (input.isCorrect || input.isPartial) {
-    const labBonus =
-      assets.RESEARCH_LAB * 0.4 * (assets.RESEARCH_LAB >= 2 ? synergyBoost : 1);
-    const researchMult = 1 + labBonus;
-    const hardMult =
-      input.difficulty === "HARD" && assets.RESEARCH_LAB >= 1 ? 1.5 : 1.0;
+    const baseTurnCoins = Math.min(240, Math.round(input.pointsAwarded * 0.75));
+    let bonusPct = assets.RESEARCH_LAB * 0.25;
 
-    let mediaMult = 1.0;
-    if (assets.MEDIA_AGENCY >= 1 && input.newStreak >= 3) {
-      const mediaBase = [0, 0.3, 0.6, 1.0][assets.MEDIA_AGENCY];
-      mediaMult = 1 + mediaBase * (assets.MEDIA_AGENCY >= 2 ? synergyBoost : 1);
+    if (input.difficulty === "HARD" && assets.RESEARCH_LAB >= 1) {
+      bonusPct += 0.3;
     }
-
-    const marketIncomeMult = TYCOON_MARKET_META[state.market.phase].incomeMult;
-    const hypeMult =
+    if (assets.MEDIA_AGENCY >= 1 && input.newStreak >= 3) {
+      bonusPct += [0, 0.25, 0.5, 0.8][assets.MEDIA_AGENCY];
+    }
+    if (state.market.phase === "BULL") {
+      bonusPct += 0.25;
+    } else if (state.market.phase === "BEAR") {
+      bonusPct -= 0.2;
+    } else if (
       state.market.phase === "HYPE" &&
       (input.difficulty === "HARD" || input.responseTimeMs <= 5000)
-        ? 2.0
-        : 1.0;
-    const viralMult =
+    ) {
+      bonusPct += 0.45;
+    }
+    if (
       activeSynergies.includes("VIRAL_UNICORN") &&
       input.isCorrect &&
       input.responseTimeMs <= 6000
-        ? 1.25
-        : 1.0;
-    const angelMult = effects.angelCutTurns > 0 ? 0.8 : 1.0;
+    ) {
+      bonusPct += 0.2;
+    }
+    if (effects.angelCutTurns > 0) {
+      bonusPct -= 0.2;
+    }
+    if (isIpoSprint) {
+      bonusPct += 0.25;
+    }
+    if (hubActive) {
+      bonusPct += assets.SYNERGY_HUB * 0.15;
+    }
 
-    answerCoins = Math.round(
-      input.pointsAwarded *
-        researchMult *
-        hardMult *
-        mediaMult *
-        marketIncomeMult *
-        hypeMult *
-        viralMult *
-        angelMult *
-        ipoMult,
-    );
+    const maxMult = isIpoSprint ? 3.8 : 3.2;
+    const totalMult = Math.max(0.5, Math.min(maxMult, 1.0 + bonusPct));
+    answerCoins = Math.round(baseTurnCoins * totalMult);
     coins += answerCoins;
   } else if (effects.riskShieldReady) {
     shielded = true;
@@ -559,27 +565,28 @@ export function applyKnowledgeTycoonAnswer(
         ? Math.max(1, 3 - Math.min(2, assets.RISK_DESK - 1))
         : 0;
   } else {
-    const penaltyPct = isIpoSprint ? 0.15 : 0.1;
-    const wrongPenalty = Math.round(coins * penaltyPct);
+    const cashRate = isIpoSprint ? 0.1 : 0.08;
+    const nwFloor = (coins + state.investedValue) * 0.04;
+    const wrongPenalty = Math.min(
+      coins,
+      Math.round(Math.max(coins * cashRate, nwFloor)),
+    );
     coins = Math.max(0, coins - wrongPenalty);
     penaltyOrTax += wrongPenalty;
   }
 
   if (effects.rdBetActive) {
     if (input.isCorrect) {
-      eventDelta = 700;
-      coins += 700;
+      eventDelta = 360;
+      coins += 360;
     }
     effects.rdBetActive = false;
   }
 
-  const dcDividend =
-    assets.DATA_CENTER * 70 * (assets.DATA_CENTER >= 2 ? synergyBoost : 1);
-  const bearHedge =
-    state.market.phase === "BEAR"
-      ? assets.RISK_DESK * 150 * (assets.RISK_DESK >= 2 ? synergyBoost : 1)
-      : 0;
-  dividendCoins = Math.round((dcDividend + bearHedge) * ipoMult);
+  const dcDividend = [0, 65, 145, 240][assets.DATA_CENTER];
+  const riskDividend =
+    [0, 35, 75, 120][assets.RISK_DESK] * (state.market.phase === "BEAR" ? 2 : 1);
+  dividendCoins = Math.round((dcDividend + riskDividend) * hubMult * sprintPassiveMult);
   coins += dividendCoins;
 
   const interestAllowed =
@@ -588,18 +595,21 @@ export function applyKnowledgeTycoonAnswer(
       input.isPartial ||
       activeSynergies.includes("CRISIS_PROFITEER"));
   if (interestAllowed) {
-    const rate =
-      [0, 0.12, 0.18, 0.25][assets.VENTURE_FUND] *
-      (assets.VENTURE_FUND >= 2 ? synergyBoost : 1);
+    const rate = [0, 0.1, 0.15, 0.2][assets.VENTURE_FUND] * hubMult;
+    const cap = [0, 180, 280, 400][assets.VENTURE_FUND];
     const compoundBase = activeSynergies.includes("COMPOUND_ENGINE")
       ? coins
       : Math.max(0, coins - dividendCoins);
-    interestCoins = Math.min(450, Math.round(compoundBase * rate));
+    interestCoins = Math.min(cap, Math.round(compoundBase * rate));
     coins += interestCoins;
   }
 
   if (state.market.phase === "AUDIT" && state.market.turnsLeft === 1) {
-    const auditTax = Math.round(coins * 0.1);
+    const auditRate = assets.RISK_DESK >= 1 ? 0.03 : 0.06;
+    const auditTax = Math.min(
+      Math.round(coins * 0.5),
+      Math.round((coins + state.investedValue) * auditRate),
+    );
     coins = Math.max(0, coins - auditTax);
     penaltyOrTax += auditTax;
   }
@@ -628,10 +638,14 @@ export function applyKnowledgeTycoonAnswer(
 
     if (activeContract.progress >= activeContract.target) {
       contractBonus = activeContract.rewardCoins;
-      coins += contractBonus;
-      if (activeContract.rewardAsset && assets[activeContract.rewardAsset] < 3) {
-        assets[activeContract.rewardAsset] += 1;
+      if (activeContract.rewardAsset) {
+        if (assets[activeContract.rewardAsset] < 3) {
+          assets[activeContract.rewardAsset] += 1;
+        } else {
+          contractBonus += 100;
+        }
       }
+      coins += contractBonus;
       if (activeContract.type === "CLEAN_STREAK") {
         effects.riskShieldReady = true;
         effects.riskShieldCooldown = 0;
@@ -644,23 +658,25 @@ export function applyKnowledgeTycoonAnswer(
 
   // Rival AI valuation growth
   const baseRivalStep = Math.round(
-    (state.targetCoins / Math.max(4, state.totalQuestions)) * 0.78,
+    ((state.targetCoins - 200) / Math.max(1, state.totalQuestions)) * 0.9,
   );
   let rivalMult = 1.0;
   if (state.rival.profile === "STEADY_CORP") {
-    rivalMult = state.market.phase === "BEAR" ? 1.05 : 1.0;
+    rivalMult = state.market.phase === "BEAR" ? 1.04 : 1.0;
   } else if (state.rival.profile === "BLITZ_VENTURES") {
     rivalMult =
       state.market.phase === "BULL" || state.market.phase === "HYPE"
-        ? 1.45
+        ? 1.25
         : state.market.phase === "BEAR"
-          ? 0.55
+          ? 0.72
           : 1.0;
   } else {
     const turnRatio = nextTurnCount / Math.max(1, state.totalQuestions);
-    rivalMult = 0.65 + turnRatio * 0.85;
+    rivalMult = 0.78 + turnRatio * 0.44;
   }
-  const rivalDelta = Math.round(baseRivalStep * rivalMult * (isIpoSprint ? 1.25 : 1));
+  const rivalDelta = Math.round(
+    baseRivalStep * rivalMult * (isIpoSprint ? 1.12 : 1.0),
+  );
   const nextRival = {
     ...state.rival,
     netWorth: state.rival.netWorth + rivalDelta,
@@ -702,13 +718,11 @@ export function applyKnowledgeTycoonAnswer(
     netWorth = Math.round(netWorth * (1 + effects.equityBonusPct / 100));
   }
 
-  let outcome: ModeOutcome = "PLAYING";
-  if (netWorth >= state.targetCoins && netWorth >= nextRival.netWorth) {
-    outcome = "WON";
-  } else if (isLastQuestion) {
-    outcome =
-      netWorth >= state.targetCoins || netWorth >= nextRival.netWorth ? "WON" : "LOST";
-  }
+  const outcome: ModeOutcome = isLastQuestion
+    ? netWorth >= state.targetCoins && netWorth >= nextRival.netWorth
+      ? "WON"
+      : "LOST"
+    : "PLAYING";
 
   const pendingEvent =
     outcome === "PLAYING" && nextTurnCount % 3 === 0 && !isLastQuestion
@@ -847,30 +861,31 @@ export function resolveTycoonEvent(
   }
 
   let coins = state.coins;
-  let investedValue = state.investedValue;
+  const investedValue = state.investedValue;
   const assets = { ...state.assets };
   const effects = { ...state.effects };
+  let activeContract = state.activeContract ? { ...state.activeContract } : null;
   let message = "";
   let delta = 0;
 
   if (choiceId === "ACCEPT_ANGEL") {
-    coins += 450;
-    delta = 450;
+    coins += 260;
+    delta = 260;
     effects.angelCutTurns = 3;
-    message = "Angel Pitch accepted: +450c cash, -20% answer income for 3 turns.";
+    message = "Angel Pitch accepted: +260c cash, -20% answer income for 3 turns.";
   } else if (choiceId === "REJECT_ANGEL") {
-    effects.equityBonusPct += 10;
-    message = "Held equity: +10% final Net Worth boost at IPO.";
+    effects.equityBonusPct += 8;
+    message = "Held equity: +8% final Net Worth boost at IPO.";
   } else if (choiceId === "TAKE_RD_BET") {
-    if (coins < 200) return { ok: false, error: "Not enough Dyna Coins (need 200c)" };
-    coins -= 200;
-    delta = -200;
+    if (coins < 150) return { ok: false, error: "Not enough Dyna Coins (need 150c)" };
+    coins -= 150;
+    delta = -150;
     effects.rdBetActive = true;
-    message = "Staked 200c on R&D Bet: answer next question right for +700c!";
+    message = "Staked 150c on R&D Bet: answer next question right for +360c!";
   } else if (choiceId === "PLAY_SAFE") {
-    coins += 50;
-    delta = 50;
-    message = "Collected +50c consulting fee.";
+    coins += 80;
+    delta = 80;
+    message = "Collected +80c consulting fee.";
   } else if (choiceId.startsWith("MERGE_")) {
     const targetKey = choiceId.replace("MERGE_", "") as TycoonAssetKey;
     if (!(targetKey in assets)) return { ok: false, error: "Invalid merger target" };
@@ -878,27 +893,34 @@ export function resolveTycoonEvent(
     if (donor) {
       assets[donor] -= 1;
     }
-    assets[targetKey] = Math.min(3, assets[targetKey] + 2);
-    investedValue += 250;
+    assets[targetKey] = Math.min(3, assets[targetKey] + 1);
+    coins += 120;
+    delta = 120;
     message = donor
-      ? `Merger complete: ${TYCOON_ASSETS[targetKey].shortName} surged to Lv.${assets[targetKey]}!`
-      : `Boosted ${TYCOON_ASSETS[targetKey].shortName} to Lv.${assets[targetKey]}!`;
+      ? `Merger complete: ${TYCOON_ASSETS[targetKey].shortName} Lv.${assets[targetKey]} & +120c!`
+      : `Boosted ${TYCOON_ASSETS[targetKey].shortName} to Lv.${assets[targetKey]} & +120c!`;
   } else if (choiceId === "DECLINE_MERGER") {
-    coins += 60;
-    delta = 60;
-    message = "Kept current structure (+60c rebate).";
+    coins += 90;
+    delta = 90;
+    message = "Kept current structure (+90c rebate).";
   } else if (choiceId === "BUY_INTEL") {
-    if (coins < 150) return { ok: false, error: "Not enough Dyna Coins (need 150c)" };
-    coins -= 150;
-    delta = -150;
+    if (coins < 80) return { ok: false, error: "Not enough Dyna Coins (need 80c)" };
+    coins -= 80;
+    delta = -80;
     effects.insiderRevealed = true;
     effects.riskShieldReady = true;
     effects.riskShieldCooldown = 0;
+    if (activeContract && activeContract.target > 1) {
+      activeContract = {
+        ...activeContract,
+        progress: Math.min(activeContract.target - 1, activeContract.progress + 1),
+      };
+    }
     message = `Insider Intel: Next market is ${TYCOON_MARKET_META[state.market.nextPhase].label} + Risk Shield ready!`;
   } else if (choiceId === "SKIP_INTEL") {
-    coins += 40;
-    delta = 40;
-    message = "Skipped intel (+40c cash reserve interest).";
+    coins += 60;
+    delta = 60;
+    message = "Skipped intel (+60c cash reserve interest).";
   } else {
     return { ok: false, error: "Unsupported boardroom choice" };
   }
@@ -916,6 +938,7 @@ export function resolveTycoonEvent(
       tier: computeTycoonTier(netWorth, state.targetCoins),
       assets,
       activeSynergies,
+      activeContract,
       pendingEvent: null,
       effects,
       lastEvent: {
@@ -973,8 +996,8 @@ export function triggerTycoonDisrupt(
     return { ok: false, error: `Need ${TYCOON_DISRUPT_COST}c to Market Disrupt` };
   }
 
-  const cut = Math.max(150, Math.round(state.rival.netWorth * 0.12));
-  const stolen = 120;
+  const cut = Math.min(450, Math.max(220, Math.round(state.rival.netWorth * 0.15)));
+  const stolen = 100;
   const nextCoins = state.coins - TYCOON_DISRUPT_COST + stolen;
   const nextNetWorth = nextCoins + state.investedValue;
 

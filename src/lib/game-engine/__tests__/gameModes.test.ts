@@ -8,6 +8,7 @@ import {
   buyTycoonAsset,
   clampHighStakesWager,
   computeHighStakesDelta,
+  getShipVisualCondition,
   getTycoonAssetCost,
   initBossRaidState,
   initEndlessState,
@@ -15,6 +16,7 @@ import {
   initSaveTheShipState,
   resolveTycoonEvent,
   selectTycoonContract,
+  SHIP_STATE_IMAGE_PATHS,
   triggerTycoonDisrupt,
 } from "../modes";
 
@@ -136,25 +138,64 @@ describe("Save the Ship", () => {
     );
     expect(state.outcome).toBe("WON");
   });
+
+  it("maps all 9 hull and water tiers and boundary thresholds to visual conditions", () => {
+    expect(SHIP_STATE_IMAGE_PATHS).toHaveLength(9);
+
+    const matrix: Array<{
+      hull: number;
+      water: number;
+      hullTier: "low" | "medium" | "high";
+      waterTier: "low" | "medium" | "high";
+      tone: "emerald" | "amber" | "red";
+      statusLabel: string;
+    }> = [
+      { hull: 100, water: 0, hullTier: "high", waterTier: "low", tone: "emerald", statusLabel: "Ship Steady" },
+      { hull: 67, water: 33, hullTier: "high", waterTier: "low", tone: "emerald", statusLabel: "Ship Steady" },
+      { hull: 66, water: 0, hullTier: "medium", waterTier: "low", tone: "amber", statusLabel: "Hull Damaged" },
+      { hull: 34, water: 33, hullTier: "medium", waterTier: "low", tone: "amber", statusLabel: "Hull Damaged" },
+      { hull: 33, water: 0, hullTier: "low", waterTier: "low", tone: "red", statusLabel: "Hull Critical!" },
+      { hull: 0, water: 33, hullTier: "low", waterTier: "low", tone: "red", statusLabel: "Hull Critical!" },
+      { hull: 100, water: 34, hullTier: "high", waterTier: "medium", tone: "amber", statusLabel: "Taking On Water" },
+      { hull: 67, water: 66, hullTier: "high", waterTier: "medium", tone: "amber", statusLabel: "Taking On Water" },
+      { hull: 66, water: 34, hullTier: "medium", waterTier: "medium", tone: "amber", statusLabel: "Damaged & Flooding" },
+      { hull: 34, water: 66, hullTier: "medium", waterTier: "medium", tone: "amber", statusLabel: "Damaged & Flooding" },
+      { hull: 33, water: 34, hullTier: "low", waterTier: "medium", tone: "red", statusLabel: "Hull Critical!" },
+      { hull: 100, water: 67, hullTier: "high", waterTier: "high", tone: "red", statusLabel: "Flooding!" },
+      { hull: 66, water: 67, hullTier: "medium", waterTier: "high", tone: "red", statusLabel: "Flooding!" },
+      { hull: 33, water: 67, hullTier: "low", waterTier: "high", tone: "red", statusLabel: "Critical — Sinking!" },
+      { hull: 0, water: 100, hullTier: "low", waterTier: "high", tone: "red", statusLabel: "Critical — Sinking!" },
+    ];
+
+    for (const c of matrix) {
+      const res = getShipVisualCondition(c.hull, c.water);
+      expect(res.hullTier).toBe(c.hullTier);
+      expect(res.waterTier).toBe(c.waterTier);
+      expect(res.tone).toBe(c.tone);
+      expect(res.statusLabel).toBe(c.statusLabel);
+      expect(res.imageSrc).toBe(`/images/ship/states/hull-${c.hullTier}-water-${c.waterTier}.webp`);
+      expect(SHIP_STATE_IMAGE_PATHS).toContain(res.imageSrc);
+    }
+  });
 });
 
 describe("Knowledge Tycoon 2.0", () => {
   it("initializes V2 state with rival, market, and 2 contract offers", () => {
     const state = initKnowledgeTycoonState(10, 42);
     expect(state.version).toBe(2);
-    expect(state.coins).toBe(150);
-    expect(state.netWorth).toBe(150);
-    expect(state.targetCoins).toBe(3600);
+    expect(state.coins).toBe(200);
+    expect(state.netWorth).toBe(200);
+    expect(state.targetCoins).toBe(2900);
     expect(state.market.phase).toBe("BULL");
     expect(state.market.turnsLeft).toBe(3);
     expect(state.contractOffers).toHaveLength(2);
     expect(state.rival.name).toBe("SteadyCorp");
   });
 
-  it("applies BULL +25% and BEAR -35% shop multipliers and preserves netWorth on purchase", () => {
+  it("applies BULL +15% and BEAR -25% shop multipliers and preserves netWorth on purchase", () => {
     let state = initKnowledgeTycoonState(10, 7);
-    // In BULL, DATA_CENTER base 160 * 1.25 = 200
-    expect(getTycoonAssetCost(state, "DATA_CENTER")).toBe(200);
+    // In BULL, DATA_CENTER base 140 * 1.15 = 161 -> rounded to 160
+    expect(getTycoonAssetCost(state, "DATA_CENTER")).toBe(160);
 
     state = applyKnowledgeTycoonAnswer(
       state,
@@ -174,15 +215,15 @@ describe("Knowledge Tycoon 2.0", () => {
     if (!bought.ok) return;
     state = bought.state;
     expect(state.assets.DATA_CENTER).toBe(1);
-    expect(state.investedValue).toBe(200);
+    expect(state.investedValue).toBe(160);
     expect(state.netWorth).toBe(nwBeforeBuy);
 
-    // Bear market 35% discount: RESEARCH_LAB base 140 * 0.65 = 91 -> rounded to 90
+    // Bear market 25% discount: RESEARCH_LAB base 140 * 0.75 = 105 -> rounded to 105
     const bearState = {
       ...state,
       market: { ...state.market, phase: "BEAR" as const },
     };
-    expect(getTycoonAssetCost(bearState, "RESEARCH_LAB")).toBe(90);
+    expect(getTycoonAssetCost(bearState, "RESEARCH_LAB")).toBe(105);
   });
 
   it("pays turn-based dividends, compounding interest, and COMPOUND_ENGINE synergy", () => {
@@ -208,12 +249,12 @@ describe("Knowledge Tycoon 2.0", () => {
       false,
     );
 
-    // BULL income 1.4x => 140 answerCoins; DC lv1 => +70 dividend;
-    // Cash before interest = 1000 + 140 + 70 = 1210; VF lv1 12% => round(1210 * 0.12) = 145
-    expect(next.lastBreakdown?.answerCoins).toBe(140);
-    expect(next.lastBreakdown?.dividendCoins).toBe(70);
-    expect(next.lastBreakdown?.interestCoins).toBe(145);
-    expect(next.coins).toBe(1355);
+    // baseTurnCoins = 75, BULL +25% => 94 answerCoins; DC lv1 => +65 dividend;
+    // Cash before interest = 1000 + 94 + 65 = 1159; VF lv1 10% => round(1159 * 0.10) = 116
+    expect(next.lastBreakdown?.answerCoins).toBe(94);
+    expect(next.lastBreakdown?.dividendCoins).toBe(65);
+    expect(next.lastBreakdown?.interestCoins).toBe(116);
+    expect(next.coins).toBe(1275);
   });
 
   it("uses RISK_DESK to shield wrong answers and profit during BEAR market", () => {
@@ -225,7 +266,7 @@ describe("Knowledge Tycoon 2.0", () => {
     state = buyRisk.state;
     expect(state.effects.riskShieldReady).toBe(true);
 
-    // Switch to BEAR market and answer wrong -> shield absorbs penalty, still pays +150c Bear hedge
+    // Switch to BEAR market and answer wrong -> shield absorbs penalty, pays 2x Bear hedge (35*2 = 70)
     state = { ...state, market: { ...state.market, phase: "BEAR" } };
     const afterWrong = applyKnowledgeTycoonAnswer(
       state,
@@ -242,7 +283,7 @@ describe("Knowledge Tycoon 2.0", () => {
 
     expect(afterWrong.lastEvent?.type).toBe("SHIELDED");
     expect(afterWrong.effects.riskShieldReady).toBe(false);
-    expect(afterWrong.lastBreakdown?.dividendCoins).toBe(150);
+    expect(afterWrong.lastBreakdown?.dividendCoins).toBe(70);
   });
 
   it("tracks active contract progress and pays completion reward", () => {
@@ -254,9 +295,9 @@ describe("Knowledge Tycoon 2.0", () => {
       description: "Answer 1 HARD question correctly",
       progress: 0,
       target: 1,
-      rewardCoins: 250,
+      rewardCoins: 160,
       rewardAsset: "RESEARCH_LAB" as const,
-      rewardLabel: "+250c & +1 Research Lab",
+      rewardLabel: "+160c & +1 Research Lab",
     };
     state = { ...state, contractOffers: [hardOffer] };
 
@@ -278,15 +319,13 @@ describe("Knowledge Tycoon 2.0", () => {
       false,
     );
 
-    expect(completed.lastBreakdown?.contractBonus).toBe(250);
+    expect(completed.lastBreakdown?.contractBonus).toBe(160);
     expect(completed.assets.RESEARCH_LAB).toBe(1);
     expect(completed.activeContract).toBeNull();
     expect(completed.contractOffers).toHaveLength(2);
   });
 
   it("triggers boardroom events every 3 turns and resolves ALL_IN_RD and ANGEL_PITCH", () => {
-    // Seed 2 => quarter 1 => (1 - 1 + 2) % 4 = 2 => HOSTILE_MERGER fallback to MARKET_INSIDER if no assets;
-    // Seed 1 => quarter 1 => (1 - 1 + 1) % 4 = 1 => ALL_IN_RD; Seed 4 => ANGEL_PITCH
     let stateRd = initKnowledgeTycoonState(10, 1);
     for (let i = 0; i < 3; i++) {
       stateRd = applyKnowledgeTycoonAnswer(
@@ -321,7 +360,7 @@ describe("Knowledge Tycoon 2.0", () => {
       },
       false,
     );
-    expect(wonBet.lastBreakdown?.eventDelta).toBe(700);
+    expect(wonBet.lastBreakdown?.eventDelta).toBe(360);
     expect(wonBet.effects.rdBetActive).toBe(false);
 
     // Angel pitch resolution
@@ -345,10 +384,10 @@ describe("Knowledge Tycoon 2.0", () => {
     expect(accepted.ok).toBe(true);
     if (!accepted.ok) return;
     expect(accepted.state.effects.angelCutTurns).toBe(3);
-    expect(accepted.state.coins).toBe(stateAngel.coins + 450);
+    expect(accepted.state.coins).toBe(stateAngel.coins + 260);
   });
 
-  it("cuts rival valuation with Market Disrupt and evaluates IPO Sprint win/loss", () => {
+  it("cuts rival valuation with Market Disrupt and evaluates full-session victory on final question", () => {
     let state = initKnowledgeTycoonState(5, 2);
     state = {
       ...state,
@@ -361,13 +400,13 @@ describe("Knowledge Tycoon 2.0", () => {
     expect(disrupted.ok).toBe(true);
     if (!disrupted.ok) return;
     state = disrupted.state;
-    expect(state.rival.netWorth).toBe(850); // max(150, 120) -> 150 cut from 1000
-    expect(state.coins).toBe(320); // 500 - 300 + 120
-    expect(state.rival.disruptCooldown).toBe(4);
+    expect(state.rival.netWorth).toBe(780); // min(450, max(220, 150)) = 220 cut from 1000
+    expect(state.coins).toBe(380); // 500 - 220 + 100
+    expect(state.rival.disruptCooldown).toBe(3);
 
-    // Advance to last 3 turns (turnCount = 2 -> nextTurnCount = 3, 5 - 3 = 2 < 3 => IPO Sprint!)
-    state = { ...state, turnCount: 2, coins: 2500, netWorth: 2500 };
-    const sprintTurn = applyKnowledgeTycoonAnswer(
+    // Turn 4 (not last question) stays PLAYING even with high netWorth
+    state = { ...state, turnCount: 3, coins: 2500, netWorth: 2500 };
+    const turn4 = applyKnowledgeTycoonAnswer(
       state,
       {
         isCorrect: true,
@@ -377,10 +416,143 @@ describe("Knowledge Tycoon 2.0", () => {
         difficulty: "MEDIUM",
         responseTimeMs: 5000,
       },
+      false,
+    );
+    expect(turn4.lastBreakdown?.isIpoSprint).toBe(true);
+    expect(turn4.outcome).toBe("PLAYING");
+
+    // Final question resolves outcome
+    const finalTurn = applyKnowledgeTycoonAnswer(
+      turn4,
+      {
+        isCorrect: true,
+        isPartial: false,
+        pointsAwarded: 200,
+        newStreak: 2,
+        difficulty: "MEDIUM",
+        responseTimeMs: 5000,
+      },
       true,
     );
-    expect(sprintTurn.lastBreakdown?.isIpoSprint).toBe(true);
-    expect(sprintTurn.outcome).toBe("WON");
+    expect(finalTurn.outcome).toBe("WON");
+  });
+
+  it("keeps 10-question economy balanced across 50%, 80%, and 100% accuracy builds", () => {
+    // 1. Low accuracy (50% correct, passive play, no assets) -> LOST
+    let low = initKnowledgeTycoonState(10, 11);
+    let lowStreak = 0;
+    for (let q = 1; q <= 10; q++) {
+      const isCorrect = q % 2 === 1;
+      lowStreak = isCorrect ? lowStreak + 1 : 0;
+      low = applyKnowledgeTycoonAnswer(
+        low,
+        {
+          isCorrect,
+          isPartial: false,
+          pointsAwarded: isCorrect ? 140 : 0,
+          newStreak: lowStreak,
+          difficulty: "MEDIUM",
+          responseTimeMs: 9000,
+        },
+        q === 10,
+      );
+      if (q < 10) expect(low.outcome).toBe("PLAYING");
+    }
+    expect(low.netWorth).toBeLessThan(low.targetCoins);
+    expect(low.outcome).toBe("LOST");
+
+    // 2. Good accuracy (80% correct, balanced assets, picks safe boardroom options) -> WON at Q10
+    let good = initKnowledgeTycoonState(10, 11);
+    let goodStreak = 0;
+    const priorityAssets = [
+      "DATA_CENTER",
+      "RESEARCH_LAB",
+      "VENTURE_FUND",
+      "MEDIA_AGENCY",
+      "SYNERGY_HUB",
+      "RISK_DESK",
+    ] as const;
+    for (let q = 1; q <= 10; q++) {
+      if (good.contractOffers.length > 0 && !good.activeContract) {
+        const picked = selectTycoonContract(good, good.contractOffers[0].id);
+        if (picked.ok) good = picked.state;
+      }
+      if (good.pendingEvent) {
+        const lastChoice = good.pendingEvent.choices[good.pendingEvent.choices.length - 1];
+        const res = resolveTycoonEvent(good, lastChoice.id);
+        if (res.ok) good = res.state;
+      }
+      for (const key of priorityAssets) {
+        const cost = getTycoonAssetCost(good, key);
+        if (cost !== null && good.coins >= cost && good.assets[key] < 2) {
+          const b = buyTycoonAsset(good, key);
+          if (b.ok) {
+            good = b.state;
+            break;
+          }
+        }
+      }
+
+      const isCorrect = q !== 4 && q !== 8;
+      goodStreak = isCorrect ? goodStreak + 1 : 0;
+      good = applyKnowledgeTycoonAnswer(
+        good,
+        {
+          isCorrect,
+          isPartial: false,
+          pointsAwarded: isCorrect ? Math.round(140 * Math.min(2, 1 + goodStreak * 0.1)) : 0,
+          newStreak: goodStreak,
+          difficulty: "MEDIUM",
+          responseTimeMs: 5500,
+        },
+        q === 10,
+      );
+      if (q < 10) expect(good.outcome).toBe("PLAYING");
+    }
+    expect(good.netWorth).toBeGreaterThanOrEqual(good.targetCoins);
+    expect(good.netWorth).toBeGreaterThanOrEqual(good.rival.netWorth);
+    expect(good.outcome).toBe("WON");
+
+    // 3. High accuracy (100% correct, synergy + fast answers) -> Unicorn WON without runaway > 10,000c
+    let high = initKnowledgeTycoonState(10, 11);
+    for (let q = 1; q <= 10; q++) {
+      if (high.contractOffers.length > 0 && !high.activeContract) {
+        const picked = selectTycoonContract(high, high.contractOffers[0].id);
+        if (picked.ok) high = picked.state;
+      }
+      if (high.pendingEvent) {
+        const firstChoice = high.pendingEvent.choices[0];
+        const res = resolveTycoonEvent(high, firstChoice.id);
+        if (res.ok) high = res.state;
+      }
+      for (const key of priorityAssets) {
+        const cost = getTycoonAssetCost(high, key);
+        if (cost !== null && high.coins >= cost) {
+          const b = buyTycoonAsset(high, key);
+          if (b.ok) {
+            high = b.state;
+            break;
+          }
+        }
+      }
+
+      high = applyKnowledgeTycoonAnswer(
+        high,
+        {
+          isCorrect: true,
+          isPartial: false,
+          pointsAwarded: Math.round(200 * Math.min(2, 1 + q * 0.1)),
+          newStreak: q,
+          difficulty: "HARD",
+          responseTimeMs: 3500,
+        },
+        q === 10,
+      );
+      if (q < 10) expect(high.outcome).toBe("PLAYING");
+    }
+    expect(high.tier).toBe("UNICORN");
+    expect(high.outcome).toBe("WON");
+    expect(high.netWorth).toBeLessThan(10000);
   });
 });
 

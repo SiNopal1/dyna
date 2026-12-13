@@ -152,6 +152,57 @@ code, pre, .font-mono {
   box-shadow: 0 1px 2px rgba(17, 19, 21, 0.04);
 }
 
+@keyframes ship-bob {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(0.4deg);
+  }
+}
+
+@keyframes ship-rock {
+  0%, 100% {
+    transform: translateY(0px) rotate(-1.2deg);
+  }
+  50% {
+    transform: translateY(2px) rotate(1.4deg);
+  }
+}
+
+@keyframes ship-hit {
+  0% {
+    transform: translateX(0px);
+  }
+  20% {
+    transform: translateX(-4px) rotate(-1deg);
+  }
+  40% {
+    transform: translateX(4px) rotate(1deg);
+  }
+  60% {
+    transform: translateX(-2px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+  100% {
+    transform: translateX(0px);
+  }
+}
+
+.animate-ship-bob {
+  animation: ship-bob 4.2s ease-in-out infinite;
+}
+
+.animate-ship-rock {
+  animation: ship-rock 2.6s ease-in-out infinite;
+}
+
+.animate-ship-hit {
+  animation: ship-hit 0.45s ease-out 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -161,5 +212,10 @@ code, pre, .font-mono {
     animation-iteration-count: 1 !important;
     transition-duration: 0ms !important;
     scroll-behavior: auto !important;
+  }
+  .animate-ship-bob,
+  .animate-ship-rock,
+  .animate-ship-hit {
+    animation: none !important;
   }
 }

@@ -94,7 +94,11 @@ export function KnowledgeTycoonHud({
   const marketMeta = TYCOON_MARKET_META[state.market.phase];
   const grantTarget = getGrantDiscountAssetKey(state);
   const totalAssetLevels = TYCOON_ASSET_ORDER.reduce((acc, k) => acc + state.assets[k], 0);
-  const isIpoSprint = state.totalQuestions - state.turnCount <= 3 && state.turnCount > 0;
+  const sprintWindow = state.totalQuestions >= 10 ? 3 : 2;
+  const isIpoSprint =
+    state.totalQuestions >= 4 &&
+    state.totalQuestions - state.turnCount <= sprintWindow &&
+    state.turnCount > 0;
   const disruptReady = state.rival.disruptCooldown === 0 && state.coins >= TYCOON_DISRUPT_COST;
   const hasStrategyAlert = state.contractOffers.length > 0 || disruptReady;
   const actionDisabled = disabled || state.outcome !== "PLAYING";
@@ -169,12 +173,12 @@ export function KnowledgeTycoonHud({
                   {cost === null ? "MAXED" : `Lv.${level + 1}`}
                   {cost !== null && isGrantDiscount && (
                     <span className="rounded bg-[#285d49] px-1 py-0.5 text-[10px] font-bold text-white">
-                      -50%
+                      -40%
                     </span>
                   )}
                   {cost !== null && !isGrantDiscount && isBearDiscount && (
                     <span className="rounded bg-[#b91c1c]/80 px-1 py-0.5 text-[10px] font-bold text-white">
-                      -35%
+                      -25%
                     </span>
                   )}
                 </span>
@@ -212,7 +216,7 @@ export function KnowledgeTycoonHud({
             </span>
           </div>
           <p className="mt-1 text-[11px] leading-snug text-ink-muted">
-            Sabotage cuts Rival valuation by 12% and reclaims +120c.
+            Sabotage cuts Rival valuation by 15% (220–450c) and reclaims +100c.
           </p>
           <Button
             size="sm"
@@ -317,7 +321,7 @@ export function KnowledgeTycoonHud({
             {state.effects.insiderRevealed && (
               <Badge tone="slate">Next: {TYCOON_MARKET_META[state.market.nextPhase].label}</Badge>
             )}
-            {isIpoSprint && <Badge tone="red">IPO SPRINT 1.5x</Badge>}
+            {isIpoSprint && <Badge tone="red">IPO SPRINT +25%</Badge>}
           </div>
           <Badge tone="amber">{TYCOON_TIER_META[state.tier].label}</Badge>
         </div>
@@ -385,7 +389,7 @@ export function KnowledgeTycoonHud({
                 Shield Ready
               </Badge>
             )}
-            {state.effects.rdBetActive && <Badge tone="blue">R&D Bet Active (+700c)</Badge>}
+            {state.effects.rdBetActive && <Badge tone="blue">R&D Bet Active (+360c)</Badge>}
             {state.effects.angelCutTurns > 0 && (
               <Badge tone="amber">Angel Cut -20% ({state.effects.angelCutTurns}t)</Badge>
             )}
