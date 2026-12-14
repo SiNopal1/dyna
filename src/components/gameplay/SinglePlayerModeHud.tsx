@@ -3,12 +3,15 @@
 import { useEffect, useState } from "react";
 import { Anchor, Droplets, Heart, ShieldAlert, Swords } from "lucide-react";
 import type {
+  AlchemistActionPayload,
+  AlchemistState,
   BossRaidState,
   KnowledgeTycoonState,
   SaveTheShipState,
   SinglePlayerModeKey,
   TycoonActionPayload,
 } from "@/lib/game-engine/modes";
+import { AlchemistHud } from "@/components/gameplay/AlchemistHud";
 import { KnowledgeTycoonHud } from "@/components/gameplay/KnowledgeTycoonHud";
 import { SaveTheShipVisual } from "@/components/gameplay/SaveTheShipVisual";
 import { Badge, Card } from "@/components/ui/Card";
@@ -19,6 +22,7 @@ interface SinglePlayerModeHudProps {
   disabled?: boolean;
   compact?: boolean;
   onTycoonAction?: (payload: TycoonActionPayload) => Promise<void>;
+  onAlchemistAction?: (payload: AlchemistActionPayload) => Promise<void>;
 }
 
 export function SinglePlayerModeHud({
@@ -27,6 +31,7 @@ export function SinglePlayerModeHud({
   disabled = false,
   compact = false,
   onTycoonAction,
+  onAlchemistAction,
 }: SinglePlayerModeHudProps) {
   if (gameMode === "CLASSIC" || !modeState || typeof modeState !== "object") {
     return null;
@@ -47,6 +52,17 @@ export function SinglePlayerModeHud({
         disabled={disabled}
         compact={compact}
         onAction={onTycoonAction}
+      />
+    );
+  }
+
+  if (gameMode === "ALCHEMIST") {
+    return (
+      <AlchemistHud
+        state={modeState as AlchemistState}
+        disabled={disabled}
+        compact={compact}
+        onAction={onAlchemistAction}
       />
     );
   }

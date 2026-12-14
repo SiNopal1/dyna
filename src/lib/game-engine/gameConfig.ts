@@ -3,7 +3,7 @@
  * Designed with zero browser/framework dependencies so future native mobile apps can share it directly.
  */
 
-export type QuestionType = "MULTIPLE_CHOICE" | "MULTIPLE_SELECTION" | "TRUE_FALSE";
+export type QuestionType = "MULTIPLE_CHOICE" | "MULTIPLE_SELECTION" | "TRUE_FALSE" | "SHORT_ANSWER";
 export type Difficulty = "EASY" | "MEDIUM" | "HARD";
 export type SuperpowerKey = "STREAK_BOOST" | "DOUBLE_POINTS" | "SCORE_BOOST";
 

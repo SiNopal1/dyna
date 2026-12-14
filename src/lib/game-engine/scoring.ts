@@ -4,7 +4,144 @@ import { getActivePointMultiplier, getActiveSuperpowerKeys, tickSuperpowersAfter
 export interface CorrectnessResult {
   ratio: number; // [0, 1]
   isCorrect: boolean; // fully correct
-  isPartial: boolean; // partially correct (Multiple Selection only)
+  isPartial: boolean; // partially correct (Multiple Selection or Short Answer near-miss)
+}
+
+export interface ShortAnswerBlankEvaluation {
+  id: string;
+  target: number;
+  submitted: number | null;
+  relativeError: number | null;
+  ratio: number;
+  isExact: boolean;
+}
+
+export interface ShortAnswerEvaluationResult extends CorrectnessResult {
+  blanks: ShortAnswerBlankEvaluation[];
+}
+
+/**
+ * Parses numeric short answers, supporting integers, decimals (dot or comma), and simple fractions `a/b`.
+ */
+export function parseNumericAnswer(raw: string): number | null {
+  const trimmed = raw.trim().replace(/,/g, ".");
+  if (!trimmed) return null;
+
+  const fractionMatch = /^([+-]?\d+(?:\.\d+)?)\s*\/\s*([+-]?\d+(?:\.\d+)?)$/.exec(trimmed);
+  if (fractionMatch) {
+    const numerator = Number(fractionMatch[1]);
+    const denominator = Number(fractionMatch[2]);
+    if (!Number.isFinite(numerator) || !Number.isFinite(denominator) || Math.abs(denominator) <= 1e-12) {
+      return null;
+    }
+    const result = numerator / denominator;
+    return Number.isFinite(result) ? result : null;
+  }
+
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+/**
+ * Splits an encoded blank entry `<id>:<value>` on the first colon.
+ */
+export function parseBlankKeyValue(entry: string): { id: string; rawValue: string } | null {
+  const idx = entry.indexOf(":");
+  if (idx <= 0) return null;
+  const id = entry.slice(0, idx).trim();
+  const rawValue = entry.slice(idx + 1).trim();
+  if (!id) return null;
+  return { id, rawValue };
+}
+
+/**
+ * Evaluates multi-blank numeric SHORT_ANSWER entries using relative proximity decay (0% exact -> 35% cutoff).
+ */
+export function evaluateShortAnswerBlanks(
+  correctOptionIds: string[],
+  selectedOptionIds: string[],
+): ShortAnswerEvaluationResult {
+  const submittedMap = new Map<string, string>();
+  for (const entry of selectedOptionIds) {
+    const parsed = parseBlankKeyValue(entry);
+    if (parsed && !submittedMap.has(parsed.id)) {
+      submittedMap.set(parsed.id, parsed.rawValue);
+    }
+  }
+
+  const blanks: ShortAnswerBlankEvaluation[] = [];
+  let sumRatio = 0;
+  let exactCount = 0;
+
+  for (const entry of correctOptionIds) {
+    const parsedTarget = parseBlankKeyValue(entry);
+    if (!parsedTarget) continue;
+
+    const target = parseNumericAnswer(parsedTarget.rawValue);
+    if (target === null) continue;
+
+    const rawSubmitted = submittedMap.get(parsedTarget.id) ?? "";
+    const submitted = parseNumericAnswer(rawSubmitted);
+
+    if (submitted === null) {
+      blanks.push({
+        id: parsedTarget.id,
+        target,
+        submitted: null,
+        relativeError: null,
+        ratio: 0,
+        isExact: false,
+      });
+      continue;
+    }
+
+    const absDiff = Math.abs(submitted - target);
+    const err = Math.abs(target) <= 1e-9 ? Math.abs(submitted) : absDiff / Math.abs(target);
+
+    if (absDiff <= 1e-6 || err <= 1e-6) {
+      exactCount += 1;
+      sumRatio += 1.0;
+      blanks.push({
+        id: parsedTarget.id,
+        target,
+        submitted,
+        relativeError: 0,
+        ratio: 1.0,
+        isExact: true,
+      });
+    } else if (err <= 0.35) {
+      const blankRatio = Math.round(Math.max(0.1, 1.0 - (err / 0.35) * 0.9) * 1000) / 1000;
+      sumRatio += blankRatio;
+      blanks.push({
+        id: parsedTarget.id,
+        target,
+        submitted,
+        relativeError: err,
+        ratio: blankRatio,
+        isExact: false,
+      });
+    } else {
+      blanks.push({
+        id: parsedTarget.id,
+        target,
+        submitted,
+        relativeError: err,
+        ratio: 0,
+        isExact: false,
+      });
+    }
+  }
+
+  const totalBlanks = blanks.length;
+  if (totalBlanks === 0) {
+    return { ratio: 0, isCorrect: false, isPartial: false, blanks: [] };
+  }
+
+  const ratio = Math.round((sumRatio / totalBlanks) * 10000) / 10000;
+  const isCorrect = exactCount === totalBlanks;
+  const isPartial = !isCorrect && ratio > 0;
+
+  return { ratio, isCorrect, isPartial, blanks };
 }
 
 export interface ScoreEvaluationInput {
@@ -41,6 +178,14 @@ export function evaluateCorrectness(
   correctOptionIds: string[],
   selectedOptionIds: string[],
 ): CorrectnessResult {
+  if (type === "SHORT_ANSWER") {
+    const { ratio, isCorrect, isPartial } = evaluateShortAnswerBlanks(
+      correctOptionIds,
+      selectedOptionIds,
+    );
+    return { ratio, isCorrect, isPartial };
+  }
+
   const correctSet = new Set(correctOptionIds);
   const selectedSet = new Set(selectedOptionIds);
 
@@ -93,7 +238,11 @@ export function calculateQuestionScore(input: ScoreEvaluationInput): ScoreEvalua
   const diffMult = input.difficulty
     ? GAME_CONFIG.scoring.difficultyMultipliers[input.difficulty]
     : 1.0;
-  const basePoints = Math.round(GAME_CONFIG.scoring.basePoints * diffMult);
+  let basePoints = Math.round(GAME_CONFIG.scoring.basePoints * diffMult);
+  if (input.type === "SHORT_ANSWER" && correctness.isCorrect) {
+    // Exact-Hit Bonus (+50% base points) for nailing short-answer precision
+    basePoints = Math.round(basePoints * 1.5);
+  }
 
   let speedBonus = 0;
   if (input.timeLimitSeconds > 0 && correctness.ratio > 0) {

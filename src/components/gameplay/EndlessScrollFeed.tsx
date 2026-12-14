@@ -27,6 +27,7 @@ export interface EndlessSlide {
   cycle: number;
   question: SanitizedQuestion;
   selectedIds: string[];
+  shortAnswerValues?: Record<string, string>;
   feedback: EndlessFeedback | null;
 }
 
@@ -38,6 +39,7 @@ interface EndlessScrollFeedProps {
   error: string | null;
   onActiveTurnChange: (turnIndex: number) => void;
   onToggleOption: (turnIndex: number, optionId: string) => void;
+  onShortAnswerChange?: (turnIndex: number, blankId: string, value: string) => void;
   onSubmit: (turnIndex: number) => void;
   onActivateSuperpower: (power: SuperpowerKey) => void;
   scrollToTurnRef?: React.MutableRefObject<((turnIndex: number) => void) | null>;
@@ -51,6 +53,7 @@ export function EndlessScrollFeed({
   error,
   onActiveTurnChange,
   onToggleOption,
+  onShortAnswerChange,
   onSubmit,
   onActivateSuperpower,
   scrollToTurnRef,
@@ -188,6 +191,10 @@ export function EndlessScrollFeed({
                 question={slide.question}
                 selectedIds={slide.selectedIds}
                 onToggleOption={(optId) => onToggleOption(slide.turnIndex, optId)}
+                shortAnswerValues={slide.shortAnswerValues ?? {}}
+                onShortAnswerChange={(blankId, val) =>
+                  onShortAnswerChange?.(slide.turnIndex, blankId, val)
+                }
                 onSubmit={() => onSubmit(slide.turnIndex)}
                 submitting={submitting && isCurrentLive}
                 locked={isAnswered}

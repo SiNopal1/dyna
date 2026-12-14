@@ -3,13 +3,18 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Anchor, Award, BookOpen, CheckCircle2, Coins, Droplets, Flame, RotateCcw, Sparkles, Swords, Target, UserPlus, XCircle } from "lucide-react";
+import { Anchor, Award, BookOpen, CheckCircle2, Coins, Droplets, Flame, FlaskConical, RotateCcw, Sparkles, Swords, Target, UserPlus, XCircle } from "lucide-react";
 import { getOrCreateGuestToken } from "@/lib/guestToken";
 import { calculateLevelProgress } from "@/lib/game-engine/progression";
+import { parseBlankKeyValue } from "@/lib/game-engine/scoring";
 import {
+  ALCHEMIST_RANK_META,
+  ALCHEMIST_TIER_META,
   SINGLE_PLAYER_MODES,
   TYCOON_SYNERGY_META,
   TYCOON_TIER_META,
+  type AlchemistRank,
+  type PotionTier,
   type SinglePlayerModeKey,
   type TycoonSynergyKey,
   type TycoonTier,
@@ -55,6 +60,11 @@ interface SessionResultsData {
     tier?: TycoonTier;
     activeSynergies?: TycoonSynergyKey[];
     rival?: { name: string; netWorth: number };
+    gold?: number;
+    targetGold?: number;
+    rank?: AlchemistRank;
+    bestMythicChain?: number;
+    tiers?: Partial<Record<PotionTier, number>>;
   };
   isGuest: boolean;
   totalScore: number;
@@ -350,6 +360,63 @@ export default function ResultsPage() {
         </Card>
       )}
 
+      {data.gameMode === "ALCHEMIST" && typeof data.modeState?.gold === "number" && (
+        <Card className="border-[#285d49]/70">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <FlaskConical
+                className="h-5 w-5 text-[#4ade80] light:text-[#1d4738]"
+                aria-hidden="true"
+              />
+              <h2 className="font-display text-lg font-bold text-ink">
+                Alchemist Apothecary Summary
+              </h2>
+            </div>
+            {data.modeState.rank && (
+              <Badge tone="emerald">
+                Rank: {ALCHEMIST_RANK_META[data.modeState.rank]?.label ?? data.modeState.rank}
+              </Badge>
+            )}
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-lg border border-line bg-subtle/60 p-3.5">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-ink-muted">
+                <Coins className="h-3.5 w-3.5 text-[#f59e0b]" aria-hidden="true" />
+                Final Gold Earned
+              </p>
+              <p className="mt-1 font-mono text-xl font-bold text-ink tabular-nums">
+                {data.modeState.gold}g
+                <span className="ml-1.5 text-xs font-normal text-ink-muted">
+                  / {data.modeState.targetGold ?? 500}g goal
+                </span>
+              </p>
+            </div>
+
+            <div className="rounded-lg border border-line bg-subtle/60 p-3.5">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-ink-muted">
+                <Sparkles className="h-3.5 w-3.5 text-[#f59e0b]" aria-hidden="true" />
+                Best Mythic Chain
+              </p>
+              <p className="mt-1 font-mono text-xl font-bold text-ink tabular-nums">
+                {data.modeState.bestMythicChain ?? 0}×
+              </p>
+            </div>
+
+            <div className="rounded-lg border border-line bg-subtle/60 p-3.5">
+              <p className="text-xs font-medium text-ink-muted">Potions Brewed</p>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {(["MYTHIC", "EPIC", "RARE", "COMMON", "FIZZLED"] as const).map((tier) => (
+                  <Badge key={tier} tone={tier === "MYTHIC" ? "amber" : tier === "FIZZLED" ? "slate" : "emerald"}>
+                    {ALCHEMIST_TIER_META[tier].shortLabel}: {data.modeState?.tiers?.[tier] ?? 0}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          </div>
+        </Card>
+      )}
+
       {needsReview.length > 0 && (
         <Card className="border-signal/40">
           <div className="flex items-center gap-2.5">
@@ -369,14 +436,27 @@ export default function ResultsPage() {
                 </p>
                 <p className="mt-2 text-xs font-medium text-[#15803d] dark:text-[#4ade80]">
                   <strong>Correct answer:</strong>{" "}
-                  {item.options
-                    .filter((o) => item.correctOptionIds.includes(o.id))
-                    .map((o, optIdx) => (
-                      <span key={o.id}>
-                        {optIdx > 0 ? ", " : null}
-                        <LatexText text={o.text} inline />
-                      </span>
-                    ))}
+                  {item.type === "SHORT_ANSWER"
+                    ? item.options.map((o, optIdx) => {
+                        const targetEntry = item.correctOptionIds
+                          .map(parseBlankKeyValue)
+                          .find((p) => p?.id === o.id);
+                        return (
+                          <span key={o.id}>
+                            {optIdx > 0 ? ", " : null}
+                            <LatexText text={o.text} inline /> ={" "}
+                            <span className="font-mono">{targetEntry?.rawValue ?? "?"}</span>
+                          </span>
+                        );
+                      })
+                    : item.options
+                        .filter((o) => item.correctOptionIds.includes(o.id))
+                        .map((o, optIdx) => (
+                          <span key={o.id}>
+                            {optIdx > 0 ? ", " : null}
+                            <LatexText text={o.text} inline />
+                          </span>
+                        ))}
                 </p>
                 <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
                   <strong>Explanation:</strong> <LatexText text={item.explanation} />

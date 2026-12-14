@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateQuestionScore, evaluateCorrectness } from "../scoring";
+import { calculateQuestionScore, evaluateCorrectness, parseNumericAnswer } from "../scoring";
 import {
   activateSuperpower,
   canActivateSuperpower,
@@ -221,5 +221,108 @@ describe("JSON Schema v1.0.0 Import Validator", () => {
     const res = validateQuestionImportJson(badRefs);
     expect(res.valid).toBe(false);
     expect(res.errors[0].path).toContain("questions[0].correctAnswers");
+  });
+
+  it("validates single-blank and multi-blank short_answer questions and rejects invalid blanks", () => {
+    const validShort = JSON.stringify({
+      schemaVersion: "1.0.0",
+      questions: [
+        {
+          type: "short_answer",
+          question: "Solve $2x + y = 11$ and $x - y = 1$.",
+          blanks: [
+            { id: "x", label: "Value of $x$", answer: 4 },
+            { id: "y", label: "Value of $y$", answer: "3" },
+          ],
+          explanation: "Adding equations gives $3x = 12$, so $x = 4$ and $y = 3$.",
+          difficulty: "medium",
+        },
+      ],
+    });
+    const okRes = validateQuestionImportJson(validShort);
+    expect(okRes.valid).toBe(true);
+    expect(okRes.questions[0].type).toBe("SHORT_ANSWER");
+    expect(okRes.questions[0].options).toEqual([
+      { id: "x", text: "Value of $x$" },
+      { id: "y", text: "Value of $y$" },
+    ]);
+    expect(okRes.questions[0].correctOptionIds).toEqual(["x:4", "y:3"]);
+
+    const invalidShort = JSON.stringify({
+      schemaVersion: "1.0.0",
+      questions: [
+        {
+          type: "short_answer",
+          question: "Bad short answer?",
+          blanks: [{ id: "b1", label: "Answer", answer: "not-a-number" }],
+          explanation: "Should fail numeric check.",
+        },
+      ],
+    });
+    const badRes = validateQuestionImportJson(invalidShort);
+    expect(badRes.valid).toBe(false);
+    expect(badRes.errors[0].path).toContain("questions[0].blanks[0].answer");
+  });
+});
+
+describe("Short Answer Numeric Parsing & Proximity Scoring", () => {
+  it("parses integers, dot/comma decimals, fractions, and rejects invalid strings", () => {
+    expect(parseNumericAnswer(" 42 ")).toBe(42);
+    expect(parseNumericAnswer("-3,5")).toBe(-3.5);
+    expect(parseNumericAnswer("3/4")).toBeCloseTo(0.75, 6);
+    expect(parseNumericAnswer("1/0")).toBeNull();
+    expect(parseNumericAnswer("abc")).toBeNull();
+    expect(parseNumericAnswer("")).toBeNull();
+  });
+
+  it("evaluates 1-blank and multi-blank proximity and awards +50% exact bonus", () => {
+    // Exact 1-blank
+    const exact1 = evaluateCorrectness("SHORT_ANSWER", ["val:100"], ["val:100"]);
+    expect(exact1.isCorrect).toBe(true);
+    expect(exact1.isPartial).toBe(false);
+    expect(exact1.ratio).toBe(1);
+
+    // Near-miss 10% off on 1-blank -> ratio = 1 - (0.1/0.35)*0.9 = 0.743
+    const near1 = evaluateCorrectness("SHORT_ANSWER", ["val:100"], ["val:90"]);
+    expect(near1.isCorrect).toBe(false);
+    expect(near1.isPartial).toBe(true);
+    expect(near1.ratio).toBeCloseTo(0.743, 3);
+
+    // Far-miss > 35% off -> 0
+    const far1 = evaluateCorrectness("SHORT_ANSWER", ["val:100"], ["val:200"]);
+    expect(far1.isCorrect).toBe(false);
+    expect(far1.isPartial).toBe(false);
+    expect(far1.ratio).toBe(0);
+
+    // Zero target edge case
+    const zeroNear = evaluateCorrectness("SHORT_ANSWER", ["val:0"], ["val:0.2"]);
+    expect(zeroNear.isPartial).toBe(true);
+    expect(zeroNear.ratio).toBeGreaterThan(0);
+
+    // Multi-blank mixed: blank 1 exact (1.0), blank 2 far-miss (0) -> avg 0.5
+    const mixed = evaluateCorrectness(
+      "SHORT_ANSWER",
+      ["x:4", "y:10"],
+      ["x:4", "y:50"],
+    );
+    expect(mixed.isCorrect).toBe(false);
+    expect(mixed.isPartial).toBe(true);
+    expect(mixed.ratio).toBeCloseTo(0.5, 4);
+
+    // Exact-hit bonus in calculateQuestionScore: EASY base 100 -> 150
+    const sp = createInitialSuperpowerState();
+    const scoreRes = calculateQuestionScore({
+      type: "SHORT_ANSWER",
+      correctOptionIds: ["x:4", "y:3"],
+      selectedOptionIds: ["x:4", "y:3"],
+      difficulty: "EASY",
+      timeLimitSeconds: 0,
+      responseTimeMs: 2000,
+      currentStreak: 0,
+      superpowerState: sp,
+    });
+    expect(scoreRes.isCorrect).toBe(true);
+    expect(scoreRes.basePoints).toBe(150);
+    expect(scoreRes.pointsAwarded).toBe(165); // 150 * 1.1 (streak 1)
   });
 });
