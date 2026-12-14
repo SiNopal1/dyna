@@ -1,6 +1,5 @@
 import { z } from "zod";
 import type { Difficulty, QuestionType } from "./gameConfig";
-import { parseNumericAnswer } from "./scoring";
 
 export const QUESTION_IMPORT_SCHEMA_VERSION = "1.0.0" as const;
 export const MAX_IMPORT_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -14,7 +13,10 @@ export const ImportOptionSchema = z.object({
 export const ImportBlankSchema = z.object({
   id: z.string().trim().min(1, "Blank id cannot be empty").max(32),
   label: z.string().trim().min(1, "Blank label cannot be empty").max(200),
-  answer: z.union([z.number().finite(), z.string().trim().min(1).max(64)]),
+  answer: z.union([
+    z.number().finite(),
+    z.string().trim().min(1, "Blank answer cannot be empty").max(200),
+  ]),
 });
 
 export const ImportQuestionSchema = z.object({
@@ -201,23 +203,29 @@ export function validateQuestionImportJson(
         }
         blankIds.add(blank.id);
 
-        const numericVal =
-          typeof blank.answer === "number"
-            ? Number.isFinite(blank.answer)
-              ? blank.answer
-              : null
-            : parseNumericAnswer(blank.answer);
-
-        if (numericVal === null) {
-          errors.push({
-            path: `${prefix}.blanks[${bIdx}].answer`,
-            message: `Blank "${blank.id}" answer must be a finite number (or simple fraction like 3/4).`,
-          });
-          continue;
+        let answerStr: string;
+        if (typeof blank.answer === "number") {
+          if (!Number.isFinite(blank.answer)) {
+            errors.push({
+              path: `${prefix}.blanks[${bIdx}].answer`,
+              message: `Blank "${blank.id}" numeric answer must be finite.`,
+            });
+            continue;
+          }
+          answerStr = String(blank.answer);
+        } else {
+          answerStr = blank.answer.trim();
+          if (!answerStr) {
+            errors.push({
+              path: `${prefix}.blanks[${bIdx}].answer`,
+              message: `Blank "${blank.id}" answer cannot be empty.`,
+            });
+            continue;
+          }
         }
 
         parsedOptions.push({ id: blank.id, text: blank.label });
-        parsedTargets.push(`${blank.id}:${numericVal}`);
+        parsedTargets.push(`${blank.id}:${answerStr}`);
       }
 
       options = parsedOptions;

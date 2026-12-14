@@ -223,18 +223,18 @@ describe("JSON Schema v1.0.0 Import Validator", () => {
     expect(res.errors[0].path).toContain("questions[0].correctAnswers");
   });
 
-  it("validates single-blank and multi-blank short_answer questions and rejects invalid blanks", () => {
+  it("validates numeric and word short_answer questions and rejects empty blanks", () => {
     const validShort = JSON.stringify({
       schemaVersion: "1.0.0",
       questions: [
         {
           type: "short_answer",
-          question: "Solve $2x + y = 11$ and $x - y = 1$.",
+          question: "Solve $2x + y = 11$ and name the side opposite $90^\\circ$.",
           blanks: [
             { id: "x", label: "Value of $x$", answer: 4 },
-            { id: "y", label: "Value of $y$", answer: "3" },
+            { id: "side", label: "Longest side", answer: "Hypotenuse" },
           ],
-          explanation: "Adding equations gives $3x = 12$, so $x = 4$ and $y = 3$.",
+          explanation: "Adding equations gives $x = 4$, and the longest side is the hypotenuse.",
           difficulty: "medium",
         },
       ],
@@ -244,28 +244,28 @@ describe("JSON Schema v1.0.0 Import Validator", () => {
     expect(okRes.questions[0].type).toBe("SHORT_ANSWER");
     expect(okRes.questions[0].options).toEqual([
       { id: "x", text: "Value of $x$" },
-      { id: "y", text: "Value of $y$" },
+      { id: "side", text: "Longest side" },
     ]);
-    expect(okRes.questions[0].correctOptionIds).toEqual(["x:4", "y:3"]);
+    expect(okRes.questions[0].correctOptionIds).toEqual(["x:4", "side:Hypotenuse"]);
 
     const invalidShort = JSON.stringify({
       schemaVersion: "1.0.0",
       questions: [
         {
           type: "short_answer",
-          question: "Bad short answer?",
-          blanks: [{ id: "b1", label: "Answer", answer: "not-a-number" }],
-          explanation: "Should fail numeric check.",
+          question: "Empty short answer?",
+          blanks: [{ id: "b1", label: "Answer", answer: "   " }],
+          explanation: "Should fail empty answer check.",
         },
       ],
     });
     const badRes = validateQuestionImportJson(invalidShort);
     expect(badRes.valid).toBe(false);
-    expect(badRes.errors[0].path).toContain("questions[0].blanks[0].answer");
+    expect(badRes.errors[0].path).toContain("questions.0.blanks.0.answer");
   });
 });
 
-describe("Short Answer Numeric Parsing & Proximity Scoring", () => {
+describe("Short Answer Numeric & Text Proximity Scoring", () => {
   it("parses integers, dot/comma decimals, fractions, and rejects invalid strings", () => {
     expect(parseNumericAnswer(" 42 ")).toBe(42);
     expect(parseNumericAnswer("-3,5")).toBe(-3.5);
@@ -324,5 +324,46 @@ describe("Short Answer Numeric Parsing & Proximity Scoring", () => {
     expect(scoreRes.isCorrect).toBe(true);
     expect(scoreRes.basePoints).toBe(150);
     expect(scoreRes.pointsAwarded).toBe(165); // 150 * 1.1 (streak 1)
+  });
+
+  it("evaluates word/text blanks with case-insensitive exact match, fuzzy typo partial credit, and mixed blanks", () => {
+    // Case-insensitive + extra whitespace exact match
+    const exactWord = evaluateCorrectness(
+      "SHORT_ANSWER",
+      ["term:Pythagorean theorem"],
+      ["term:  pythagorean   THEOREM "],
+    );
+    expect(exactWord.isCorrect).toBe(true);
+    expect(exactWord.isPartial).toBe(false);
+    expect(exactWord.ratio).toBe(1);
+
+    // Fuzzy typo near-miss ("pythagorus" vs "pythagoras" -> dist 1/10 = 0.9 sim >= 0.55)
+    const typoWord = evaluateCorrectness(
+      "SHORT_ANSWER",
+      ["name:Pythagoras"],
+      ["name:pythagorus"],
+    );
+    expect(typoWord.isCorrect).toBe(false);
+    expect(typoWord.isPartial).toBe(true);
+    expect(typoWord.ratio).toBeCloseTo(0.761, 3);
+
+    // Far miss ("calculus" vs "pythagoras") -> 0
+    const farWord = evaluateCorrectness(
+      "SHORT_ANSWER",
+      ["name:Pythagoras"],
+      ["name:calculus"],
+    );
+    expect(farWord.isCorrect).toBe(false);
+    expect(farWord.isPartial).toBe(false);
+    expect(farWord.ratio).toBe(0);
+
+    // Mixed numeric + word multi-blank exact hit
+    const mixedExact = evaluateCorrectness(
+      "SHORT_ANSWER",
+      ["x:4", "side:Hypotenuse"],
+      ["x:4", "side:hypotenuse"],
+    );
+    expect(mixedExact.isCorrect).toBe(true);
+    expect(mixedExact.ratio).toBe(1);
   });
 });

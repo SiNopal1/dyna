@@ -31,8 +31,8 @@ const SAMPLE_SCHEMA_JSON = `{
 const SAMPLE_SHORT_ANSWER_JSON = `{
   "schemaVersion": "1.0.0",
   "bank": {
-    "title": "Quadratic Roots & Linear Systems",
-    "description": "Short-answer-only precision pack for Alchemist mode."
+    "title": "Math & Concepts — Short Answer Pack",
+    "description": "Short-answer-only pack (numbers & words) for Alchemist mode."
   },
   "questions": [
     {
@@ -44,6 +44,16 @@ const SAMPLE_SHORT_ANSWER_JSON = `{
       ],
       "explanation": "Adding both equations gives $3x = 12 \\\\Rightarrow x = 4$, then $y = 4 - 1 = 3$.",
       "difficulty": "medium"
+    },
+    {
+      "type": "short_answer",
+      "question": "Name the longest side of a right triangle and the theorem $a^2 + b^2 = c^2$.",
+      "blanks": [
+        { "id": "side", "label": "Longest side", "answer": "Hypotenuse" },
+        { "id": "thm", "label": "Theorem name", "answer": "Pythagorean theorem" }
+      ],
+      "explanation": "The side opposite the right angle is the hypotenuse, and $a^2 + b^2 = c^2$ is the Pythagorean theorem.",
+      "difficulty": "easy"
     }
   ]
 }`;
@@ -117,16 +127,17 @@ export default function AiSkillPage() {
             <div className="flex flex-wrap items-center gap-2">
               <FlaskConical className="h-5 w-5 text-[#4ade80] light:text-[#1d4738]" aria-hidden="true" />
               <h2 className="font-display text-xl font-bold text-ink">
-                Short-Answer &amp; Math Precision Skill
+                Short-Answer Skill (Numbers &amp; Words · Multi-Blank)
               </h2>
               <Badge tone="emerald">New · Multi-Blank · Alchemist</Badge>
             </div>
             <p className="mt-2 max-w-[64ch] text-sm leading-relaxed text-ink-secondary">
-              Generates <strong className="text-ink">short-answer-only</strong> quantitative packs
-              with <strong className="text-ink">1 to 6 numeric blanks per question</strong> (ideal
-              for systems of equations, roots, coordinates, and multi-step math). Built for
-              Dyna&apos;s <strong className="text-ink">Alchemist</strong> potion-brewing mode where
-              closer estimates earn rarer potions and exact answers unlock the Mythic +50% bonus.
+              Generates <strong className="text-ink">short-answer-only</strong> packs with{" "}
+              <strong className="text-ink">1 to 6 blanks per question</strong> that can be filled
+              with <strong className="text-ink">either numbers OR words/short terms</strong>. Built
+              for Dyna&apos;s <strong className="text-ink">Alchemist</strong> mode where closer
+              numbers or near-miss spelling earn rarer potions and exact matches unlock the Mythic
+              +50% bonus.
             </p>
             <p className="mt-2 text-xs text-ink-muted">
               File:{" "}
@@ -200,7 +211,7 @@ export default function AiSkillPage() {
           <code className="rounded bg-subtle px-1.5 py-0.5 font-mono text-xs text-ink">
             short_answer
           </code>{" "}
-          (1–6 numeric <code className="rounded bg-subtle px-1 py-0.5 font-mono text-xs text-ink">blanks</code>). Every question requires an{" "}
+          (1–6 <code className="rounded bg-subtle px-1 py-0.5 font-mono text-xs text-ink">blanks</code>, numbers or words). Every question requires an{" "}
           <code className="rounded bg-subtle px-1.5 py-0.5 font-mono text-xs text-ink">
             explanation
           </code>

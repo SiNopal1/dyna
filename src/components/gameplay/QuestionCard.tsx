@@ -92,7 +92,7 @@ export function QuestionCard({
         )}
         {isShortAnswer && (
           <span className="text-xs font-medium text-ink-muted">
-            Closer numeric answers earn more; exact hits earn a bonus
+            Closer answers earn more; exact hits earn a bonus
           </span>
         )}
       </div>
@@ -181,7 +181,6 @@ export function QuestionCard({
                 <input
                   id={`blank-${question.id}-${blank.id}`}
                   type="text"
-                  inputMode="decimal"
                   autoComplete="off"
                   disabled={locked}
                   autoFocus={idx === 0 && !locked}
@@ -193,7 +192,7 @@ export function QuestionCard({
                       onSubmit();
                     }
                   }}
-                  placeholder="Enter number (e.g. 12, -3.5, 3/4)"
+                  placeholder="Type your answer (number or word)..."
                   className="dyna-input mt-2 min-h-11 px-3 font-mono text-sm font-semibold"
                 />
 
@@ -202,7 +201,11 @@ export function QuestionCard({
                     Target: <strong className="text-ink">{blankResult.target}</strong>
                     {blankResult.relativeError !== null && !blankResult.isExact && (
                       <span className="ml-2 text-ink-muted">
-                        ({Math.round(blankResult.relativeError * 1000) / 10}% off)
+                        {blankResult.mode === "numeric"
+                          ? `(${Math.round(blankResult.relativeError * 1000) / 10}% off)`
+                          : blankResult.ratio > 0
+                            ? `(${Math.round((1 - blankResult.relativeError) * 100)}% match)`
+                            : ""}
                       </span>
                     )}
                   </p>
@@ -298,7 +301,7 @@ export function QuestionCard({
         >
           {isShortAnswer ? (
             <span className="hidden items-center gap-1.5 text-xs text-ink-muted sm:inline-flex">
-              Type number{question.options.length > 1 ? "s" : ""} ·
+              Type answer{question.options.length > 1 ? "s" : ""} ·
               <kbd className="rounded border border-line-strong bg-subtle px-1.5 py-0.5 font-mono text-[11px] font-semibold text-ink-secondary">
                 Enter
               </kbd>
