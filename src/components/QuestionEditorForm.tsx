@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { LatexText } from "@/components/ui/LatexText";
 
 export interface QuestionFormInitialData {
   id?: string;
@@ -140,7 +141,12 @@ export function QuestionEditorForm({
         {isEdit ? "Edit Question" : "Add Question"}
       </h1>
       <p className="mt-1 text-sm text-ink-secondary">
-        Every question requires a clear explanation to reinforce conceptual understanding.
+        Every question requires a clear explanation to reinforce conceptual understanding. Wrap math
+        in{" "}
+        <code className="rounded bg-subtle px-1 py-0.5 font-mono text-xs text-ink">$...$</code> for
+        inline LaTeX or{" "}
+        <code className="rounded bg-subtle px-1 py-0.5 font-mono text-xs text-ink">$$...$$</code>{" "}
+        for display equations.
       </p>
 
       {error && (
@@ -290,6 +296,44 @@ export function QuestionEditorForm({
             className="dyna-input mt-1.5 px-3.5 py-2.5"
           />
         </div>
+
+        {(prompt.includes("$") ||
+          explanation.includes("$") ||
+          options.some((o) => o.text.includes("$"))) && (
+          <div className="rounded-lg border border-line-strong bg-subtle/40 p-4">
+            <p className="font-mono text-xs font-semibold uppercase tracking-wide text-ink-muted">
+              Live LaTeX Preview
+            </p>
+            {prompt.trim() && (
+              <p className="mt-2 text-sm font-semibold text-ink">
+                <LatexText text={prompt} />
+              </p>
+            )}
+            <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+              {options
+                .filter((o) => o.text.trim())
+                .map((opt) => (
+                  <div
+                    key={opt.id}
+                    className={`rounded border px-3 py-2 text-xs ${
+                      correctIds.includes(opt.id)
+                        ? "border-[#bbf7d0] bg-[#ecfdf3] font-semibold text-[#14532d] dark:border-[#166534] dark:bg-[#0f291c] dark:text-[#bbf7d0]"
+                        : "border-line bg-surface text-ink-secondary"
+                    }`}
+                  >
+                    <span className="font-mono font-bold uppercase">{opt.id}.</span>{" "}
+                    <LatexText text={opt.text} inline />
+                  </div>
+                ))}
+            </div>
+            {explanation.trim() && (
+              <p className="mt-2.5 text-xs leading-relaxed text-ink-secondary">
+                <strong className="text-ink">Explanation:</strong>{" "}
+                <LatexText text={explanation} />
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="flex justify-end gap-3 border-t border-line pt-5">
           <Link

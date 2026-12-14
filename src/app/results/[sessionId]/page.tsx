@@ -17,6 +17,7 @@ import {
 import { SaveTheShipVisual } from "@/components/gameplay/SaveTheShipVisual";
 import { Badge, Card } from "@/components/ui/Card";
 import { Pagination } from "@/components/ui/Pagination";
+import { LatexText } from "@/components/ui/LatexText";
 
 interface AnswerReview {
   questionId: string;
@@ -363,16 +364,22 @@ export default function ResultsPage() {
                 key={`${item.questionId}-${idx}`}
                 className="rounded-lg border border-signal/30 bg-signal-soft/50 p-4 text-sm"
               >
-                <p className="font-semibold text-ink">{item.prompt}</p>
+                <p className="font-semibold text-ink">
+                  <LatexText text={item.prompt} />
+                </p>
                 <p className="mt-2 text-xs font-medium text-[#15803d] dark:text-[#4ade80]">
                   <strong>Correct answer:</strong>{" "}
                   {item.options
                     .filter((o) => item.correctOptionIds.includes(o.id))
-                    .map((o) => o.text)
-                    .join(", ")}
+                    .map((o, optIdx) => (
+                      <span key={o.id}>
+                        {optIdx > 0 ? ", " : null}
+                        <LatexText text={o.text} inline />
+                      </span>
+                    ))}
                 </p>
                 <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
-                  <strong>Explanation:</strong> {item.explanation}
+                  <strong>Explanation:</strong> <LatexText text={item.explanation} />
                 </p>
               </div>
             ))}
@@ -395,14 +402,16 @@ export default function ResultsPage() {
                   ) : (
                     <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#b91c1c] dark:text-[#fca5a5]" />
                   )}
-                  <span className="font-semibold text-ink">{item.prompt}</span>
+                  <span className="font-semibold text-ink">
+                    <LatexText text={item.prompt} />
+                  </span>
                 </div>
                 <span className="shrink-0 rounded-md border border-line bg-surface px-2 py-0.5 font-mono text-xs font-semibold text-ink-secondary tabular-nums">
                   +{item.pointsAwarded} pts
                 </span>
               </div>
               <p className="mt-2 pl-6.5 text-xs leading-relaxed text-ink-secondary">
-                {item.explanation}
+                <LatexText text={item.explanation} />
               </p>
             </div>
           ))}

@@ -6,6 +6,7 @@ import type { SuperpowerKey, SuperpowerState } from "@/lib/game-engine/gameConfi
 import { QuestionCard, type SanitizedQuestion } from "@/components/gameplay/QuestionCard";
 import { SuperpowerBar } from "@/components/gameplay/SuperpowerBar";
 import { Badge, Card } from "@/components/ui/Card";
+import { LatexText } from "@/components/ui/LatexText";
 
 export interface EndlessFeedback {
   isCorrect: boolean;
@@ -248,7 +249,7 @@ export function EndlessScrollFeed({
                         )}
                       </div>
                       <p className="mt-1 text-xs leading-relaxed text-ink-secondary sm:text-sm">
-                        {slide.feedback.explanation}
+                        <LatexText text={slide.feedback.explanation} />
                       </p>
                     </div>
                   </div>

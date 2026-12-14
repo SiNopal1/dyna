@@ -19,6 +19,7 @@ import { Badge, Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Pagination } from "@/components/ui/Pagination";
+import { LatexText } from "@/components/ui/LatexText";
 
 interface BankDetail {
   id: string;
@@ -414,7 +415,9 @@ function BankDetailContent() {
                         <Badge tone="blue">{q.type.replace("_", " ")}</Badge>
                         {q.difficulty && <Badge tone="slate">{q.difficulty}</Badge>}
                       </div>
-                      <p className="mt-2.5 font-semibold text-ink leading-snug">{q.prompt}</p>
+                      <p className="mt-2.5 font-semibold text-ink leading-snug">
+                        <LatexText text={q.prompt} />
+                      </p>
                       <div className="mt-3 grid gap-2 sm:grid-cols-2">
                         {q.options.map((opt) => {
                           const isCorrect = q.correctOptionIds.includes(opt.id);
@@ -428,13 +431,14 @@ function BankDetailContent() {
                               }`}
                             >
                               <span className="font-mono font-bold uppercase">{opt.id}.</span>{" "}
-                              {opt.text}
+                              <LatexText text={opt.text} inline />
                             </div>
                           );
                         })}
                       </div>
                       <p className="mt-3 text-xs leading-relaxed text-ink-secondary">
-                        <span className="font-semibold text-ink">Explanation:</span> {q.explanation}
+                        <span className="font-semibold text-ink">Explanation:</span>{" "}
+                        <LatexText text={q.explanation} />
                       </p>
                     </div>
 
