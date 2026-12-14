@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { parseBlankKeyValue, parseNumericAnswer } from "@/lib/game-engine/scoring";
+import { parseBlankKeyValue } from "@/lib/game-engine/scoring";
 
 export const QuestionPayloadSchema = z.object({
   type: z.enum(["MULTIPLE_CHOICE", "MULTIPLE_SELECTION", "TRUE_FALSE", "SHORT_ANSWER"]),
@@ -24,16 +24,16 @@ export function validateQuestionDomain(data: z.infer<typeof QuestionPayloadSchem
 
   if (data.type === "SHORT_ANSWER") {
     if (data.options.length < 1 || data.options.length > 6) {
-      return "Short Answer questions require between 1 and 6 numeric blanks.";
+      return "Short Answer questions require between 1 and 6 blanks.";
     }
     if (data.correctOptionIds.length !== data.options.length) {
-      return "Short Answer questions must provide one target number per blank.";
+      return "Short Answer questions must provide one target answer per blank.";
     }
     const seenBlankIds = new Set<string>();
     for (const entry of data.correctOptionIds) {
       const parsed = parseBlankKeyValue(entry);
       if (!parsed) {
-        return "Short Answer targets must use '<blankId>:<number>' format.";
+        return "Short Answer targets must use '<blankId>:<answer>' format.";
       }
       if (!optIds.has(parsed.id)) {
         return `Short Answer target references unknown blank "${parsed.id}".`;
@@ -41,8 +41,9 @@ export function validateQuestionDomain(data: z.infer<typeof QuestionPayloadSchem
       if (seenBlankIds.has(parsed.id)) {
         return `Duplicate target for blank "${parsed.id}".`;
       }
-      if (parseNumericAnswer(parsed.rawValue) === null) {
-        return `Target value for blank "${parsed.id}" must be a valid finite number.`;
+      const val = parsed.rawValue.trim();
+      if (val.length < 1 || val.length > 200) {
+        return `Target answer for blank "${parsed.id}" must be between 1 and 200 characters.`;
       }
       seenBlankIds.add(parsed.id);
     }

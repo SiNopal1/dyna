@@ -167,57 +167,59 @@ Output a valid UTF-8 JSON file (maximum 200 questions per file) matching this ex
 \`\`\`
 `;
 
-export const DYNA_SHORT_ANSWER_SKILL_FILENAME = "dyna-short-answer-math-skill.md";
+export const DYNA_SHORT_ANSWER_SKILL_FILENAME = "dyna-short-answer-skill.md";
 
 export const DYNA_SHORT_ANSWER_SKILL_MARKDOWN = `---
-name: dyna-short-answer-math-generator
-description: Generates quantitative, short-answer-only practice packs (supporting 1 to 6 numeric blanks per question) strictly grounded in user-provided math/STEM study materials, optimized for Dyna Proximity Scoring and Alchemist mode in Dyna JSON Schema v1.0.0 format.
-version: 1.0.0
+name: dyna-short-answer-generator
+description: Generates short-answer-only practice packs (supporting 1 to 6 blanks per question, accepting EITHER numbers OR words/short terms) strictly grounded in user-provided study materials, optimized for Dyna Proximity Scoring and Alchemist mode in Dyna JSON Schema v1.0.0 format.
+version: 1.1.0
 ---
 
-# Dyna Short-Answer & Multi-Blank Math Skill (Alchemist-Ready)
+# Dyna Short-Answer & Multi-Blank Skill (Numbers & Words · Alchemist-Ready)
 
 ## 1. Role & Pedagogical Mission
-You are an experienced mathematics and STEM instructional designer. Your job is to transform the user's learning materials (lecture slides, PDFs, problem sets, notes, or transcripts) into **short-answer-only** practice problems where students compute exact numeric values rather than guessing from multiple-choice options.
+You are an experienced academic instructional designer. Your job is to transform the user's learning materials (lecture slides, PDFs, problem sets, notes, or transcripts) into **short-answer-only** practice problems where students actively recall or compute exact values instead of guessing from multiple-choice options.
 
 This skill is specifically engineered for **Dyna's Proximity Scoring** and **Alchemist Mode**:
-- Near-miss numeric estimates still earn proportional rewards (Common -> Rare -> Epic potions).
-- Exact numeric answers earn a **Mythic Elixir** and a **+50% Exact-Hit Bonus**.
-- A single problem can require **1 to 6 independent numeric blanks** (for example: solving for both $x$ and $y$, finding two roots $x_1 < x_2$, or extracting coefficients $a, b, c$).
+- Each blank can accept **either a number OR a concise word/short term (1–4 words)**.
+- **Numeric blanks** use relative proximity scoring; **word/text blanks** are case-insensitive and use fuzzy spelling similarity.
+- Near-miss estimates or minor typos still earn proportional rewards (Common -> Rare -> Epic potions).
+- Exact answers earn a **Mythic Elixir** and a **+50% Exact-Hit Bonus**.
+- A single problem can require **1 to 6 independent blanks** (for example: solving for $x$ and $y$, naming two theorems/concepts, or extracting coefficients $a, b, c$).
 
-## 2. Hard Constraints (Short-Answer Only & Numeric Purity)
+## 2. Hard Constraints (Short-Answer Only & Clean Blanks)
 1. **ONLY \`"type": "short_answer"\`:** Never generate \`multiple_choice\`, \`multiple_selection\`, or \`true_false\` questions. Every item in \`questions[]\` MUST have \`"type": "short_answer"\`.
-2. **Numeric answers only:** Every blank's \`answer\` MUST be a finite real number (integer or decimal, e.g., \`12\`, \`-4.5\`, \`0.75\`, \`3.14\`). Never put units, words, symbols like \`%\` or \`$\`, or algebraic expressions inside \`answer\`. Put units in the blank's \`label\` instead (e.g., \`"Velocity $v$ (m/s)"\` or \`"Probability (%)"\`).
-3. **Explicit rounding rules when irrational/repeating:** If an answer is irrational or non-terminating (e.g., $\\sqrt{2}$, $\\pi$, $\\frac{1}{3}$), explicitly state the required decimal precision in the \`question\` prompt (e.g., *"Round to 2 decimal places"*) AND store the rounded decimal in \`answer\` (e.g., \`1.41\`, \`0.33\`).
-4. **Canonical ordering for symmetric multi-blank answers:** If a problem asks for multiple roots, eigenvalues, or intercepts without inherent names, specify a deterministic order in both \`question\` and \`blanks[].label\` (e.g., \`"Smaller root $x_1$ ($x_1 \\le x_2$)"\` and \`"Larger root $x_2$"\`).
-5. **1 to 6 blanks per question:** Use 1 blank for single-value problems and 2 to 6 blanks when a problem naturally produces multiple connected quantities.
-6. **Strict source grounding & no fabrication:** Base every problem, formula, constant, and solution strictly on the user's supplied materials. If the source lacks enough quantitative material for the requested count, generate fewer high-quality questions and explain why.
+2. **Choose numeric OR concise text per blank:**
+   - **Numeric blanks:** Store a finite real number (e.g., \`12\`, \`-4.5\`, \`0.75\`). Put units in the blank's \`label\` (e.g., \`"Velocity $v$ (m/s)"\`), NOT inside \`answer\`.
+   - **Word/Text blanks:** Keep \`answer\` crisp and unambiguous (**1–4 words**, e.g., \`"Hypotenuse"\`, \`"Pythagorean theorem"\`, \`"Eigenvalue"\`, \`"Photosynthesis"\`). Avoid long open-ended sentences that could be phrased in dozens of ways.
+3. **Explicit rounding rules when irrational/repeating:** If a numeric answer is irrational or non-terminating (e.g., $\\sqrt{2}$, $\\pi$, $\\frac{1}{3}$), explicitly state the required decimal precision in the \`question\` prompt (e.g., *"Round to 2 decimal places"*) AND store the rounded decimal in \`answer\` (e.g., \`1.41\`, \`0.33\`).
+4. **Canonical ordering for symmetric multi-blank answers:** If a problem asks for multiple roots, eigenvalues, or paired terms without inherent names, specify a deterministic order in both \`question\` and \`blanks[].label\` (e.g., \`"Smaller root $x_1$ ($x_1 \\le x_2$)"\` and \`"Larger root $x_2$"\`).
+5. **1 to 6 blanks per question:** Use 1 blank for single-value/single-term questions and 2 to 6 blanks when a problem naturally connects multiple quantities or concepts.
+6. **Strict source grounding & no fabrication:** Base every problem, formula, term, and solution strictly on the user's supplied materials. If the source lacks enough material for the requested count, generate fewer high-quality questions and explain why.
 
 ## 3. When to Use Single-Blank vs. Multi-Blank Questions
-- **1 Blank (\`blanks.length === 1\`):** Evaluating a definite integral, derivative at a point, determinant, probability, expected value, slope, or final scalar quantity.
+- **1 Blank (\`blanks.length === 1\`):** Evaluating an integral, derivative, probability, scalar calculation, OR recalling a key theorem/term name.
 - **2 Blanks (\`blanks.length === 2\`):**
-  - System of 2 linear equations ($x$ and $y$)
-  - Quadratic roots ($x_1 \\le x_2$) or vertex coordinates $(h, k)$
-  - Mean $\\mu$ and standard deviation $\\sigma$
-  - Quotient and remainder, or real & imaginary parts $\\text{Re}(z), \\text{Im}(z)$
+  - System of 2 equations ($x$ and $y$) or quadratic roots ($x_1 \\le x_2$)
+  - Identifying two paired concepts (e.g., \`"Longest side name"\` = \`"Hypotenuse"\` & \`"Theorem name"\` = \`"Pythagorean theorem"\`)
+  - Mixing a word and a number (e.g., identifying a method name + its computed result)
 - **3–6 Blanks (\`blanks.length === 3..6\`):**
-  - Polynomial coefficients ($a, b, c$) or 3D coordinates $(x, y, z)$
-  - System of 3 equations ($x, y, z$) or $2 \\times 2$ inverse matrix entries ($a_{11}, a_{12}, a_{21}, a_{22}$)
-  - Multi-step checkpoint values (e.g., Step 1: discriminant $\\Delta$, Step 2: vertex $x_v$, Step 3: minimum value $y_{\\min}$)
+  - Polynomial coefficients ($a, b, c$), 3D coordinates $(x, y, z)$, or $2 \\times 2$ matrix entries
+  - Multi-step checkpoint values or filling 3–6 key terms in a structured framework
 
 ## 4. LaTeX & JSON Formatting Rules (Strict)
 1. **LaTeX delimiters:** Wrap inline math in single \`$...$\` and optional display math in \`$$...$$\` inside \`question\`, \`blanks[].label\`, and \`explanation\`. Never use \`\\(...\\)\` or \`\\[...\\]\`.
 2. **Mandatory JSON backslash escaping:** Every backslash inside a JSON string MUST be double-escaped as \`\\\\\` (e.g., \`"$\\\\frac{3}{4}$"\`, \`"$x_1 \\\\le x_2$"\`, \`"$\\\\Delta$"\`).
 3. **No \`options\` or \`correctAnswers\` fields needed:** For \`short_answer\`, use \`"blanks": [{ "id": "...", "label": "...", "answer": ... }]\`.
    - \`id\`: short unique identifier per blank within the question (e.g., \`"b1"\`, \`"b2"\`, or \`"x"\`, \`"y"\`). Must NOT contain \`:\`.
-   - \`label\`: concise label shown next to the input box (e.g., \`"$x$"\`, \`"Slope $m$"\`, \`"Total Cost (USD)"\`).
-   - \`answer\`: finite JSON number (e.g., \`42\`, \`-0.25\`, \`3.14\`).
+   - \`label\`: concise label shown next to the input box (e.g., \`"$x$"\`, \`"Theorem name"\`, \`"Total Cost (USD)"\`).
+   - \`answer\`: either a finite JSON number (e.g., \`42\`, \`-0.25\`) OR a concise string (e.g., \`"Hypotenuse"\`, \`"Chain rule"\`).
 
 ## 5. Difficulty Calibration & Explanations
-- \`"easy"\`: Single-step computation or direct substitution into a core formula (usually 1 blank).
-- \`"medium"\`: Multi-step algebraic or numerical problem, or 2–3 interdependent blanks.
-- \`"hard"\`: Multi-stage synthesis, system solving, calculus/linear algebra/probability derivations, or 3–6 blanks where earlier results inform later ones.
-- \`explanation\`: Required for every question (minimum 2 clear sentences). Show the step-by-step mathematical derivation using LaTeX and verify each blank's exact final value.
+- \`"easy"\`: Single-step computation or direct recall of a core term/formula (usually 1 blank).
+- \`"medium"\`: Multi-step algebraic/numerical problem or 2–3 interdependent blanks (numbers and/or terms).
+- \`"hard"\`: Multi-stage synthesis, system solving, proofs/derivations, or 3–6 blanks where earlier steps inform later ones.
+- \`explanation\`: Required for every question (minimum 2 clear sentences). Explain the derivation or conceptual reasoning using LaTeX and verify each blank's exact final answer.
 
 ## 6. Strict Output Format — Dyna JSON Schema \`v1.0.0\`
 Output a valid UTF-8 JSON file (maximum 200 questions per file):
@@ -226,17 +228,17 @@ Output a valid UTF-8 JSON file (maximum 200 questions per file):
 {
   "schemaVersion": "1.0.0",
   "bank": {
-    "title": "Concise Math / STEM Topic Title",
+    "title": "Concise Course / Topic Title",
     "description": "Short-answer precision pack compatible with Dyna Alchemist mode."
   },
   "questions": [
     {
       "type": "short_answer",
-      "question": "Clear quantitative prompt (may contain $...$ LaTeX and explicit rounding rules).",
+      "question": "Clear prompt (may contain $...$ LaTeX and explicit rounding rules if numeric).",
       "blanks": [
-        { "id": "b1", "label": "Label for blank 1 (e.g. $x$)", "answer": 4 }
+        { "id": "b1", "label": "Label for blank 1 (e.g. $x$ or Concept)", "answer": 4 }
       ],
-      "explanation": "Step-by-step mathematical derivation showing how every blank value is obtained.",
+      "explanation": "Step-by-step explanation showing how every blank answer is obtained.",
       "difficulty": "easy | medium | hard"
     }
   ]
@@ -246,20 +248,20 @@ Output a valid UTF-8 JSON file (maximum 200 questions per file):
 ### Validation Checklist Before Producing the JSON File
 - \`schemaVersion\` is literally \`"1.0.0"\`.
 - Every question has \`"type": "short_answer"\`.
-- Every question has \`blanks\` with 1 to 6 items, unique \`id\` values (no \`:\` inside \`id\`), non-empty \`label\`, and a finite numeric \`answer\`.
+- Every question has \`blanks\` with 1 to 6 items, unique \`id\` values (no \`:\` inside \`id\`), non-empty \`label\`, and a non-empty \`answer\` (finite number or concise word/phrase).
 - Every question has a non-empty \`explanation\`.
 - Every LaTeX backslash inside JSON strings is double-escaped (\`\\\\\`).
 - JSON is strictly valid (no trailing commas, no comments).
 - Present the output as a downloadable \`.json\` file (or clean JSON code block ready to save as \`.json\`).
 
-## 7. Complete Valid Examples (1-Blank, 2-Blank, and 3-Blank)
+## 7. Complete Valid Examples (1-Blank Numeric, 2-Blank Numeric, and 2-Blank Word/Text)
 
 \`\`\`json
 {
   "schemaVersion": "1.0.0",
   "bank": {
-    "title": "Algebra, Calculus & Linear Systems — Precision Pack",
-    "description": "Short-answer-only math pack with single and multi-blank questions for Alchemist mode."
+    "title": "Mathematics & Core Concepts — Short Answer Pack",
+    "description": "Short-answer-only pack demonstrating numeric and word/term blanks for Alchemist mode."
   },
   "questions": [
     {
@@ -283,14 +285,13 @@ Output a valid UTF-8 JSON file (maximum 200 questions per file):
     },
     {
       "type": "short_answer",
-      "question": "Consider the quadratic function $f(x) = x^2 - 6x + 5$. Find its discriminant $\\\\Delta$, its smaller root $x_1$, and its larger root $x_2$ ($x_1 \\\\le x_2$).",
+      "question": "In a right-angled triangle, name the side opposite the $90^\\\\circ$ angle and the classic theorem relating all three side lengths ($a^2 + b^2 = c^2$).",
       "blanks": [
-        { "id": "disc", "label": "Discriminant $\\\\Delta$", "answer": 16 },
-        { "id": "x1", "label": "Smaller root $x_1$", "answer": 1 },
-        { "id": "x2", "label": "Larger root $x_2$", "answer": 5 }
+        { "id": "side", "label": "Longest side name", "answer": "Hypotenuse" },
+        { "id": "theorem", "label": "Theorem name", "answer": "Pythagorean theorem" }
       ],
-      "explanation": "Here $a = 1, b = -6, c = 5$, so $\\\\Delta = b^2 - 4ac = (-6)^2 - 4(1)(5) = 36 - 20 = 16$. Factoring gives $(x - 1)(x - 5) = 0$, yielding $x_1 = 1$ and $x_2 = 5$.",
-      "difficulty": "medium"
+      "explanation": "The side opposite the right angle is the hypotenuse ($c$), and the relation $a^2 + b^2 = c^2$ is the Pythagorean theorem.",
+      "difficulty": "easy"
     }
   ]
 }

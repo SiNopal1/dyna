@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
-import { parseBlankKeyValue, parseNumericAnswer } from "@/lib/game-engine/scoring";
+import { parseBlankKeyValue } from "@/lib/game-engine/scoring";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { LatexText } from "@/components/ui/LatexText";
@@ -150,13 +150,13 @@ export function QuestionEditorForm({
           setError(`Blank #${i + 1} label cannot be empty.`);
           return;
         }
-        const parsedVal = parseNumericAnswer(blank.answer);
-        if (parsedVal === null) {
-          setError(`Blank #${i + 1} target must be a valid finite number (or simple fraction like 3/4).`);
+        const trimmedAnswer = blank.answer.trim();
+        if (!trimmedAnswer) {
+          setError(`Blank #${i + 1} target answer cannot be empty.`);
           return;
         }
         normalizedOptions.push({ id: blank.id, text: blank.label.trim() });
-        normalizedTargets.push(`${blank.id}:${parsedVal}`);
+        normalizedTargets.push(`${blank.id}:${trimmedAnswer}`);
       }
       payloadOptions = normalizedOptions;
       payloadCorrectIds = normalizedTargets;
@@ -246,7 +246,7 @@ export function QuestionEditorForm({
               <option value="MULTIPLE_CHOICE">Multiple Choice (1 correct)</option>
               <option value="MULTIPLE_SELECTION">Multiple Selection (2+ correct)</option>
               <option value="TRUE_FALSE">True or False</option>
-              <option value="SHORT_ANSWER">Short Answer (1–6 numeric blanks)</option>
+              <option value="SHORT_ANSWER">Short Answer (1–6 blanks · numbers or words)</option>
             </select>
           </div>
 
@@ -287,7 +287,7 @@ export function QuestionEditorForm({
           <div>
             <div className="flex items-center justify-between">
               <label className="block text-sm font-semibold text-ink">
-                Numeric Blanks &amp; Target Values <span className="text-[#b91c1c]">*</span>
+                Short-Answer Blanks &amp; Targets <span className="text-[#b91c1c]">*</span>
               </label>
               {blanks.length < 6 && (
                 <button
@@ -300,8 +300,8 @@ export function QuestionEditorForm({
               )}
             </div>
             <p className="mt-0.5 text-xs text-ink-muted">
-              Add 1 to 6 numeric blanks. Proximity scoring rewards close estimates and gives a bonus
-              for exact matches.
+              Add 1 to 6 blanks (numbers or short words/terms). Proximity scoring rewards close
+              numbers or near-miss spelling and gives a bonus for exact matches.
             </p>
 
             <div className="mt-3 space-y-2.5">
@@ -325,15 +325,14 @@ export function QuestionEditorForm({
                   <input
                     type="text"
                     required
-                    inputMode="decimal"
                     value={blank.answer}
                     onChange={(e) =>
                       setBlanks(
                         blanks.map((b, i) => (i === idx ? { ...b, answer: e.target.value } : b)),
                       )
                     }
-                    placeholder="Target number (e.g. 4, -2.5)"
-                    className="dyna-input min-h-11 w-full px-3 font-mono sm:w-44"
+                    placeholder="Target (e.g. 4, -2.5, Hypotenuse)"
+                    className="dyna-input min-h-11 w-full px-3 font-mono sm:w-52"
                   />
                   {blanks.length > 1 && (
                     <button

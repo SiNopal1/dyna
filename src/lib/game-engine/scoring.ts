@@ -9,8 +9,9 @@ export interface CorrectnessResult {
 
 export interface ShortAnswerBlankEvaluation {
   id: string;
-  target: number;
-  submitted: number | null;
+  mode: "numeric" | "text";
+  target: string;
+  submitted: string | null;
   relativeError: number | null;
   ratio: number;
   isExact: boolean;
@@ -18,6 +19,43 @@ export interface ShortAnswerBlankEvaluation {
 
 export interface ShortAnswerEvaluationResult extends CorrectnessResult {
   blanks: ShortAnswerBlankEvaluation[];
+}
+
+/**
+ * Normalizes short text answers (trimmed, lowercased, collapsed whitespace).
+ */
+export function normalizeShortText(raw: string): string {
+  return raw.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+/**
+ * Computes iterative 2-row Levenshtein edit distance (capped at 200 chars for safety).
+ */
+export function levenshteinDistance(a: string, b: string): number {
+  const s1 = a.slice(0, 200);
+  const s2 = b.slice(0, 200);
+  const m = s1.length;
+  const n = s2.length;
+  if (m === 0) return n;
+  if (n === 0) return m;
+
+  let prev = new Array<number>(n + 1);
+  let curr = new Array<number>(n + 1);
+  for (let j = 0; j <= n; j += 1) prev[j] = j;
+
+  for (let i = 1; i <= m; i += 1) {
+    curr[0] = i;
+    const c1 = s1.charCodeAt(i - 1);
+    for (let j = 1; j <= n; j += 1) {
+      const cost = c1 === s2.charCodeAt(j - 1) ? 0 : 1;
+      curr[j] = Math.min(curr[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost);
+    }
+    const tmp = prev;
+    prev = curr;
+    curr = tmp;
+  }
+
+  return prev[n];
 }
 
 /**
@@ -55,7 +93,7 @@ export function parseBlankKeyValue(entry: string): { id: string; rawValue: strin
 }
 
 /**
- * Evaluates multi-blank numeric SHORT_ANSWER entries using relative proximity decay (0% exact -> 35% cutoff).
+ * Evaluates multi-blank SHORT_ANSWER entries (both numeric relative proximity and fuzzy text similarity).
  */
 export function evaluateShortAnswerBlanks(
   correctOptionIds: string[],
@@ -75,60 +113,128 @@ export function evaluateShortAnswerBlanks(
 
   for (const entry of correctOptionIds) {
     const parsedTarget = parseBlankKeyValue(entry);
-    if (!parsedTarget) continue;
-
-    const target = parseNumericAnswer(parsedTarget.rawValue);
-    if (target === null) continue;
+    if (!parsedTarget || !parsedTarget.rawValue) continue;
 
     const rawSubmitted = submittedMap.get(parsedTarget.id) ?? "";
-    const submitted = parseNumericAnswer(rawSubmitted);
+    const trimmedSubmitted = rawSubmitted.trim();
+    const numericTarget = parseNumericAnswer(parsedTarget.rawValue);
 
-    if (submitted === null) {
-      blanks.push({
-        id: parsedTarget.id,
-        target,
-        submitted: null,
-        relativeError: null,
-        ratio: 0,
-        isExact: false,
-      });
-      continue;
-    }
+    if (numericTarget !== null) {
+      const submittedNum = parseNumericAnswer(rawSubmitted);
+      if (submittedNum === null) {
+        blanks.push({
+          id: parsedTarget.id,
+          mode: "numeric",
+          target: parsedTarget.rawValue,
+          submitted: trimmedSubmitted || null,
+          relativeError: null,
+          ratio: 0,
+          isExact: false,
+        });
+        continue;
+      }
 
-    const absDiff = Math.abs(submitted - target);
-    const err = Math.abs(target) <= 1e-9 ? Math.abs(submitted) : absDiff / Math.abs(target);
+      const absDiff = Math.abs(submittedNum - numericTarget);
+      const err =
+        Math.abs(numericTarget) <= 1e-9
+          ? Math.abs(submittedNum)
+          : absDiff / Math.abs(numericTarget);
 
-    if (absDiff <= 1e-6 || err <= 1e-6) {
-      exactCount += 1;
-      sumRatio += 1.0;
-      blanks.push({
-        id: parsedTarget.id,
-        target,
-        submitted,
-        relativeError: 0,
-        ratio: 1.0,
-        isExact: true,
-      });
-    } else if (err <= 0.35) {
-      const blankRatio = Math.round(Math.max(0.1, 1.0 - (err / 0.35) * 0.9) * 1000) / 1000;
-      sumRatio += blankRatio;
-      blanks.push({
-        id: parsedTarget.id,
-        target,
-        submitted,
-        relativeError: err,
-        ratio: blankRatio,
-        isExact: false,
-      });
+      if (absDiff <= 1e-6 || err <= 1e-6) {
+        exactCount += 1;
+        sumRatio += 1.0;
+        blanks.push({
+          id: parsedTarget.id,
+          mode: "numeric",
+          target: parsedTarget.rawValue,
+          submitted: trimmedSubmitted || null,
+          relativeError: 0,
+          ratio: 1.0,
+          isExact: true,
+        });
+      } else if (err <= 0.35) {
+        const blankRatio = Math.round(Math.max(0.1, 1.0 - (err / 0.35) * 0.9) * 1000) / 1000;
+        sumRatio += blankRatio;
+        blanks.push({
+          id: parsedTarget.id,
+          mode: "numeric",
+          target: parsedTarget.rawValue,
+          submitted: trimmedSubmitted || null,
+          relativeError: err,
+          ratio: blankRatio,
+          isExact: false,
+        });
+      } else {
+        blanks.push({
+          id: parsedTarget.id,
+          mode: "numeric",
+          target: parsedTarget.rawValue,
+          submitted: trimmedSubmitted || null,
+          relativeError: err,
+          ratio: 0,
+          isExact: false,
+        });
+      }
     } else {
-      blanks.push({
-        id: parsedTarget.id,
-        target,
-        submitted,
-        relativeError: err,
-        ratio: 0,
-        isExact: false,
-      });
+      const normTarget = normalizeShortText(parsedTarget.rawValue);
+      const normSub = normalizeShortText(rawSubmitted);
+
+      if (!normSub) {
+        blanks.push({
+          id: parsedTarget.id,
+          mode: "text",
+          target: parsedTarget.rawValue,
+          submitted: null,
+          relativeError: null,
+          ratio: 0,
+          isExact: false,
+        });
+        continue;
+      }
+
+      if (normSub === normTarget) {
+        exactCount += 1;
+        sumRatio += 1.0;
+        blanks.push({
+          id: parsedTarget.id,
+          mode: "text",
+          target: parsedTarget.rawValue,
+          submitted: trimmedSubmitted,
+          relativeError: 0,
+          ratio: 1.0,
+          isExact: true,
+        });
+      } else {
+        const dist = levenshteinDistance(normSub, normTarget);
+        const maxLen = Math.max(normSub.length, normTarget.length);
+        const sim = maxLen > 0 ? 1 - dist / maxLen : 0;
+        const relErr = Math.max(0, 1 - sim);
+
+        if (sim >= 0.55) {
+          const blankRatio =
+            Math.round(Math.max(0.1, ((sim - 0.55) / 0.45) * 0.85 + 0.1) * 1000) / 1000;
+          sumRatio += blankRatio;
+          blanks.push({
+            id: parsedTarget.id,
+            mode: "text",
+            target: parsedTarget.rawValue,
+            submitted: trimmedSubmitted,
+            relativeError: relErr,
+            ratio: blankRatio,
+            isExact: false,
+          });
+        } else {
+          blanks.push({
+            id: parsedTarget.id,
+            mode: "text",
+            target: parsedTarget.rawValue,
+            submitted: trimmedSubmitted,
+            relativeError: relErr,
+            ratio: 0,
+            isExact: false,
+          });
+        }
+      }
     }
   }
 
