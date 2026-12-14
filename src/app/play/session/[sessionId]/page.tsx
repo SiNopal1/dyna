@@ -19,6 +19,7 @@ import type { SuperpowerKey, SuperpowerState } from "@/lib/game-engine/gameConfi
 import { createInitialSuperpowerState } from "@/lib/game-engine/superpowers";
 import {
   SINGLE_PLAYER_MODES,
+  type AlchemistActionPayload,
   type EndlessModeState,
   type SinglePlayerModeKey,
   type TycoonActionPayload,
@@ -69,6 +70,7 @@ export default function SinglePlayerSessionPage() {
   const [modeState, setModeState] = useState<unknown>({});
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [shortAnswerValues, setShortAnswerValues] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<FeedbackPayload | null>(null);
   const [endlessSlides, setEndlessSlides] = useState<EndlessSlide[]>([]);
   const [activeEndlessTurn, setActiveEndlessTurn] = useState<number>(0);
@@ -114,6 +116,7 @@ export default function SinglePlayerSessionPage() {
           cycle: initialCycle,
           question: json.question,
           selectedIds: [],
+          shortAnswerValues: {},
           feedback: null,
         },
       ]);
@@ -177,12 +180,17 @@ export default function SinglePlayerSessionPage() {
     setError(null);
     try {
       const guestToken = getOrCreateGuestToken();
+      const payloadOptionIds =
+        question.type === "SHORT_ANSWER"
+          ? question.options.map((opt) => `${opt.id}:${(shortAnswerValues[opt.id] ?? "").trim()}`)
+          : selectedIds;
+
       const res = await fetch(`/api/v1/sessions/${sessionId}/answer`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           questionId: question.id,
-          selectedOptionIds: selectedIds,
+          selectedOptionIds: payloadOptionIds,
           guestToken,
         }),
       });
@@ -190,6 +198,9 @@ export default function SinglePlayerSessionPage() {
       if (!res.ok) {
         setError(json.error || "Failed to submit answer");
         return;
+      }
+      if (question.type === "SHORT_ANSWER") {
+        setSelectedIds(payloadOptionIds);
       }
       setFeedback(json);
       setTotalScore(json.totalScore);
@@ -202,7 +213,7 @@ export default function SinglePlayerSessionPage() {
     } finally {
       setSubmitting(false);
     }
-  }, [question, submitting, feedback, sessionId, selectedIds]);
+  }, [question, submitting, feedback, sessionId, selectedIds, shortAnswerValues]);
 
   const handleAdvance = useCallback(() => {
     if (!feedback) return;
@@ -213,6 +224,7 @@ export default function SinglePlayerSessionPage() {
     setQuestion(feedback.nextQuestion);
     setCurrentIndex((i) => i + 1);
     setSelectedIds([]);
+    setShortAnswerValues({});
     setFeedback(null);
     setSecondsLeft(timeLimitSec > 0 ? timeLimitSec : null);
   }, [feedback, router, sessionId, timeLimitSec]);
@@ -232,6 +244,24 @@ export default function SinglePlayerSessionPage() {
     );
   }, []);
 
+  const handleEndlessShortAnswerChange = useCallback(
+    (turnIndex: number, blankId: string, value: string) => {
+      setEndlessSlides((prev) =>
+        prev.map((slide) => {
+          if (slide.turnIndex !== turnIndex || slide.feedback) return slide;
+          return {
+            ...slide,
+            shortAnswerValues: {
+              ...(slide.shortAnswerValues ?? {}),
+              [blankId]: value,
+            },
+          };
+        }),
+      );
+    },
+    [],
+  );
+
   const handleEndlessSubmit = useCallback(
     async (turnIndex: number) => {
       const targetSlide = endlessSlides.find((s) => s.turnIndex === turnIndex);
@@ -240,12 +270,19 @@ export default function SinglePlayerSessionPage() {
       setError(null);
       try {
         const guestToken = getOrCreateGuestToken();
+        const payloadOptionIds =
+          targetSlide.question.type === "SHORT_ANSWER"
+            ? targetSlide.question.options.map(
+                (opt) => `${opt.id}:${(targetSlide.shortAnswerValues?.[opt.id] ?? "").trim()}`,
+              )
+            : targetSlide.selectedIds;
+
         const res = await fetch(`/api/v1/sessions/${sessionId}/answer`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             questionId: targetSlide.question.id,
-            selectedOptionIds: targetSlide.selectedIds,
+            selectedOptionIds: payloadOptionIds,
             guestToken,
           }),
         });
@@ -272,6 +309,10 @@ export default function SinglePlayerSessionPage() {
             s.turnIndex === turnIndex
               ? {
                   ...s,
+                  selectedIds:
+                    targetSlide.question.type === "SHORT_ANSWER"
+                      ? payloadOptionIds
+                      : s.selectedIds,
                   feedback: {
                     isCorrect: json.isCorrect,
                     isPartial: json.isPartial,
@@ -297,6 +338,7 @@ export default function SinglePlayerSessionPage() {
                 cycle: nextCycle,
                 question: json.nextQuestion,
                 selectedIds: [],
+                shortAnswerValues: {},
                 feedback: null,
               });
             }
@@ -375,8 +417,19 @@ export default function SinglePlayerSessionPage() {
     }
   }
 
+  function handleShortAnswerChange(blankId: string, value: string) {
+    if (!question || feedback) return;
+    setShortAnswerValues((prev) => ({ ...prev, [blankId]: value }));
+  }
+
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
+      const targetEl = e.target as HTMLElement | null;
+      const isTypingInField =
+        targetEl?.tagName === "INPUT" ||
+        targetEl?.tagName === "TEXTAREA" ||
+        targetEl?.isContentEditable;
+
       if (gameMode === "ENDLESS") {
         const pos = endlessSlides.findIndex((s) => s.turnIndex === activeEndlessTurn);
         const currentSlide = pos >= 0 ? endlessSlides[pos] : null;
@@ -396,6 +449,10 @@ export default function SinglePlayerSessionPage() {
               scrollToTurnRef.current?.(prevSlide.turnIndex);
             }
           }
+          return;
+        }
+
+        if (isTypingInField || currentSlide.question.type === "SHORT_ANSWER") {
           return;
         }
 
@@ -424,6 +481,9 @@ export default function SinglePlayerSessionPage() {
           e.preventDefault();
           handleAdvance();
         }
+        return;
+      }
+      if (isTypingInField || question.type === "SHORT_ANSWER") {
         return;
       }
       const num = Number(e.key);
@@ -477,6 +537,22 @@ export default function SinglePlayerSessionPage() {
     const json = await res.json();
     if (!res.ok) {
       setError(json.error || "Could not perform Tycoon action");
+      return;
+    }
+    if (json.modeState !== undefined) setModeState(json.modeState);
+  }
+
+  async function handleAlchemistAction(payload: AlchemistActionPayload) {
+    setError(null);
+    const guestToken = getOrCreateGuestToken();
+    const res = await fetch(`/api/v1/sessions/${sessionId}/mode-action`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...payload, guestToken }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setError(json.error || "Could not perform Alchemist action");
       return;
     }
     if (json.modeState !== undefined) setModeState(json.modeState);
@@ -559,9 +635,13 @@ export default function SinglePlayerSessionPage() {
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="font-display text-base font-bold text-ink">
                 {feedback.isCorrect
-                  ? "Correct!"
+                  ? question.type === "SHORT_ANSWER"
+                    ? "Exact Match! (+50% Bonus)"
+                    : "Correct!"
                   : feedback.isPartial
-                    ? `Partially Correct (${Math.round(feedback.correctnessRatio * 100)}%)`
+                    ? question.type === "SHORT_ANSWER"
+                      ? `Close! (${Math.round(feedback.correctnessRatio * 100)}% accuracy)`
+                      : `Partially Correct (${Math.round(feedback.correctnessRatio * 100)}%)`
                     : "Incorrect"}
               </h3>
               <span className="rounded border border-line bg-surface px-2 py-0.5 font-mono text-[11px] font-semibold text-ink tabular-nums">
@@ -686,6 +766,7 @@ export default function SinglePlayerSessionPage() {
             error={error}
             onActiveTurnChange={handleActiveEndlessTurnChange}
             onToggleOption={handleEndlessToggleOption}
+            onShortAnswerChange={handleEndlessShortAnswerChange}
             onSubmit={handleEndlessSubmit}
             onActivateSuperpower={handleActivateSuperpower}
             scrollToTurnRef={scrollToTurnRef}
@@ -719,7 +800,9 @@ export default function SinglePlayerSessionPage() {
           {isSpecialMode ? (
             <div
               className={`relative z-10 my-auto grid w-full shrink-0 grid-cols-1 gap-2.5 pb-4 sm:gap-3 sm:pb-0 ${
-                gameMode === "KNOWLEDGE_TYCOON" || gameMode === "SAVE_THE_SHIP"
+                gameMode === "KNOWLEDGE_TYCOON" ||
+                gameMode === "SAVE_THE_SHIP" ||
+                gameMode === "ALCHEMIST"
                   ? "lg:grid-cols-[minmax(300px,360px)_minmax(0,1fr)] lg:items-start"
                   : "lg:grid-cols-[minmax(250px,310px)_minmax(0,1fr)] lg:items-center"
               }`}
@@ -729,12 +812,13 @@ export default function SinglePlayerSessionPage() {
                   gameMode={gameMode}
                   modeState={modeState}
                   disabled={
-                    gameMode === "KNOWLEDGE_TYCOON"
+                    gameMode === "KNOWLEDGE_TYCOON" || gameMode === "ALCHEMIST"
                       ? Boolean(feedback?.completed) || submitting
                       : Boolean(feedback)
                   }
                   compact
                   onTycoonAction={handleTycoonAction}
+                  onAlchemistAction={handleAlchemistAction}
                 />
                 <div className="hidden lg:block">
                   <SuperpowerBar
@@ -761,6 +845,8 @@ export default function SinglePlayerSessionPage() {
                   question={question}
                   selectedIds={selectedIds}
                   onToggleOption={handleToggleOption}
+                  shortAnswerValues={shortAnswerValues}
+                  onShortAnswerChange={handleShortAnswerChange}
                   onSubmit={handleSubmit}
                   submitting={submitting}
                   locked={Boolean(feedback)}
@@ -783,6 +869,8 @@ export default function SinglePlayerSessionPage() {
                 question={question}
                 selectedIds={selectedIds}
                 onToggleOption={handleToggleOption}
+                shortAnswerValues={shortAnswerValues}
+                onShortAnswerChange={handleShortAnswerChange}
                 onSubmit={handleSubmit}
                 submitting={submitting}
                 locked={Boolean(feedback)}

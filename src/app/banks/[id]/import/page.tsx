@@ -8,6 +8,7 @@ import { Badge, Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Pagination } from "@/components/ui/Pagination";
 import { LatexText } from "@/components/ui/LatexText";
+import { parseBlankKeyValue } from "@/lib/game-engine/scoring";
 import type { ImportValidationResult } from "@/lib/game-engine/questionImportSchema";
 
 const PREVIEW_PAGE_SIZE = 10;
@@ -259,19 +260,35 @@ export default function ImportJsonPage() {
                   <LatexText text={q.prompt} />
                 </p>
                 <div className="mt-2.5 grid gap-1.5 sm:grid-cols-2">
-                  {q.options.map((opt) => (
-                    <div
-                      key={opt.id}
-                      className={`rounded-md border px-2.5 py-1.5 text-xs ${
-                        q.correctOptionIds.includes(opt.id)
-                          ? "border-[#bbf7d0] bg-[#ecfdf3] font-semibold text-[#14532d] dark:border-[#166534] dark:bg-[#0f291c] dark:text-[#bbf7d0]"
-                          : "border-line bg-surface text-ink-secondary"
-                      }`}
-                    >
-                      <span className="font-mono font-bold uppercase">{opt.id}.</span>{" "}
-                      <LatexText text={opt.text} inline />
-                    </div>
-                  ))}
+                  {q.type === "SHORT_ANSWER"
+                    ? q.options.map((opt, bIdx) => {
+                        const targetEntry = q.correctOptionIds
+                          .map(parseBlankKeyValue)
+                          .find((p) => p?.id === opt.id);
+                        return (
+                          <div
+                            key={opt.id}
+                            className="rounded-md border border-[#bbf7d0] bg-[#ecfdf3] px-2.5 py-1.5 text-xs font-semibold text-[#14532d] dark:border-[#166534] dark:bg-[#0f291c] dark:text-[#bbf7d0]"
+                          >
+                            <span className="font-mono font-bold">#{bIdx + 1}</span>{" "}
+                            <LatexText text={opt.text} inline /> ={" "}
+                            <span className="font-mono">{targetEntry?.rawValue ?? "?"}</span>
+                          </div>
+                        );
+                      })
+                    : q.options.map((opt) => (
+                        <div
+                          key={opt.id}
+                          className={`rounded-md border px-2.5 py-1.5 text-xs ${
+                            q.correctOptionIds.includes(opt.id)
+                              ? "border-[#bbf7d0] bg-[#ecfdf3] font-semibold text-[#14532d] dark:border-[#166534] dark:bg-[#0f291c] dark:text-[#bbf7d0]"
+                              : "border-line bg-surface text-ink-secondary"
+                          }`}
+                        >
+                          <span className="font-mono font-bold uppercase">{opt.id}.</span>{" "}
+                          <LatexText text={opt.text} inline />
+                        </div>
+                      ))}
                 </div>
                 <p className="mt-2.5 text-xs text-ink-secondary">
                   <strong className="text-ink">Explanation:</strong>{" "}

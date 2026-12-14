@@ -42,7 +42,8 @@ export function shuffleQuestionOptions<T extends ShuffleableQuestion>(
     !question ||
     !Array.isArray(question.options) ||
     question.options.length <= 1 ||
-    question.type === "TRUE_FALSE"
+    question.type === "TRUE_FALSE" ||
+    question.type === "SHORT_ANSWER"
   ) {
     return question;
   }

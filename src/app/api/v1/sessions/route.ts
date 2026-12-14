@@ -13,7 +13,14 @@ const StartSessionSchema = z.object({
       timeLimitSeconds: z.number().int().min(0).max(60).default(30),
       shuffle: z.boolean().default(true),
       gameMode: z
-        .enum(["CLASSIC", "ENDLESS", "BOSS_RAID", "SAVE_THE_SHIP", "KNOWLEDGE_TYCOON"])
+        .enum([
+          "CLASSIC",
+          "ENDLESS",
+          "BOSS_RAID",
+          "SAVE_THE_SHIP",
+          "KNOWLEDGE_TYCOON",
+          "ALCHEMIST",
+        ])
         .default("CLASSIC"),
     })
     .default({ questionCount: 10, timeLimitSeconds: 30, shuffle: true, gameMode: "CLASSIC" }),

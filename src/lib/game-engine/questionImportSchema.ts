@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Difficulty, QuestionType } from "./gameConfig";
+import { parseNumericAnswer } from "./scoring";
 
 export const QUESTION_IMPORT_SCHEMA_VERSION = "1.0.0" as const;
 export const MAX_IMPORT_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -10,10 +11,16 @@ export const ImportOptionSchema = z.object({
   text: z.string().trim().min(1, "Option text cannot be empty").max(500),
 });
 
+export const ImportBlankSchema = z.object({
+  id: z.string().trim().min(1, "Blank id cannot be empty").max(32),
+  label: z.string().trim().min(1, "Blank label cannot be empty").max(200),
+  answer: z.union([z.number().finite(), z.string().trim().min(1).max(64)]),
+});
+
 export const ImportQuestionSchema = z.object({
-  type: z.enum(["multiple_choice", "multiple_selection", "true_false"], {
+  type: z.enum(["multiple_choice", "multiple_selection", "true_false", "short_answer"], {
     errorMap: () => ({
-      message: "type must be one of: multiple_choice, multiple_selection, true_false",
+      message: "type must be one of: multiple_choice, multiple_selection, true_false, short_answer",
     }),
   }),
   question: z
@@ -22,9 +29,8 @@ export const ImportQuestionSchema = z.object({
     .min(3, "Question prompt must be at least 3 characters")
     .max(2000, "Question prompt must be at most 2000 characters"),
   options: z.array(ImportOptionSchema).optional(),
-  correctAnswers: z
-    .array(z.string().trim().min(1))
-    .min(1, "correctAnswers must contain at least one option id"),
+  correctAnswers: z.array(z.string().trim().min(1)).optional(),
+  blanks: z.array(ImportBlankSchema).optional(),
   explanation: z
     .string()
     .trim()
@@ -99,9 +105,12 @@ export function computeFastHash(input: string): string {
   return (h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0");
 }
 
-function mapType(raw: "multiple_choice" | "multiple_selection" | "true_false"): QuestionType {
+function mapType(
+  raw: "multiple_choice" | "multiple_selection" | "true_false" | "short_answer",
+): QuestionType {
   if (raw === "multiple_choice") return "MULTIPLE_CHOICE";
   if (raw === "multiple_selection") return "MULTIPLE_SELECTION";
+  if (raw === "short_answer") return "SHORT_ANSWER";
   return "TRUE_FALSE";
 }
 
@@ -161,76 +170,138 @@ export function validateQuestionImportJson(
     const prefix = `questions[${idx}]`;
 
     let options: Array<{ id: string; text: string }>;
-    if (type === "TRUE_FALSE") {
-      options =
-        q.options && q.options.length > 0
-          ? q.options.map((o) => ({ id: o.id.toLowerCase(), text: o.text }))
-          : [
-              { id: "true", text: "True" },
-              { id: "false", text: "False" },
-            ];
-      if (options.length !== 2) {
+    let correctIds: string[];
+
+    if (type === "SHORT_ANSWER") {
+      if (!q.blanks || q.blanks.length < 1 || q.blanks.length > 6) {
         errors.push({
-          path: `${prefix}.options`,
-          message: "true_false questions must have exactly 2 options (true and false).",
+          path: `${prefix}.blanks`,
+          message: "short_answer questions require between 1 and 6 blanks.",
         });
+        return;
       }
+
+      const blankIds = new Set<string>();
+      const parsedOptions: Array<{ id: string; text: string }> = [];
+      const parsedTargets: string[] = [];
+
+      for (let bIdx = 0; bIdx < q.blanks.length; bIdx += 1) {
+        const blank = q.blanks[bIdx];
+        if (blank.id.includes(":")) {
+          errors.push({
+            path: `${prefix}.blanks[${bIdx}].id`,
+            message: `Blank id "${blank.id}" cannot contain ":".`,
+          });
+        }
+        if (blankIds.has(blank.id)) {
+          errors.push({
+            path: `${prefix}.blanks[${bIdx}].id`,
+            message: `Duplicate blank id "${blank.id}". Blank IDs must be unique.`,
+          });
+        }
+        blankIds.add(blank.id);
+
+        const numericVal =
+          typeof blank.answer === "number"
+            ? Number.isFinite(blank.answer)
+              ? blank.answer
+              : null
+            : parseNumericAnswer(blank.answer);
+
+        if (numericVal === null) {
+          errors.push({
+            path: `${prefix}.blanks[${bIdx}].answer`,
+            message: `Blank "${blank.id}" answer must be a finite number (or simple fraction like 3/4).`,
+          });
+          continue;
+        }
+
+        parsedOptions.push({ id: blank.id, text: blank.label });
+        parsedTargets.push(`${blank.id}:${numericVal}`);
+      }
+
+      options = parsedOptions;
+      correctIds = parsedTargets;
     } else {
-      if (!q.options || q.options.length < (type === "MULTIPLE_SELECTION" ? 3 : 2)) {
-        errors.push({
-          path: `${prefix}.options`,
-          message:
-            type === "MULTIPLE_SELECTION"
-              ? "multiple_selection questions require at least 3 options."
-              : "multiple_choice questions require at least 2 options.",
-        });
-        return;
-      }
-      if (q.options.length > 8) {
-        errors.push({ path: `${prefix}.options`, message: "At most 8 options allowed." });
-        return;
-      }
-      options = q.options;
-    }
-
-    // Ensure unique option IDs
-    const optIds = new Set<string>();
-    for (const opt of options) {
-      if (optIds.has(opt.id)) {
-        errors.push({
-          path: `${prefix}.options`,
-          message: `Duplicate option id "${opt.id}". Option IDs must be unique.`,
-        });
-      }
-      optIds.add(opt.id);
-    }
-
-    const correctIds =
-      type === "TRUE_FALSE"
-        ? q.correctAnswers.map((c) => c.toLowerCase())
-        : [...new Set(q.correctAnswers)];
-
-    for (const cid of correctIds) {
-      if (!optIds.has(cid)) {
+      if (!q.correctAnswers || q.correctAnswers.length === 0) {
         errors.push({
           path: `${prefix}.correctAnswers`,
-          message: `Correct answer id "${cid}" does not match any option id (${[...optIds].join(", ")}).`,
+          message: "correctAnswers must contain at least one option id.",
+        });
+        return;
+      }
+
+      if (type === "TRUE_FALSE") {
+        options =
+          q.options && q.options.length > 0
+            ? q.options.map((o) => ({ id: o.id.toLowerCase(), text: o.text }))
+            : [
+                { id: "true", text: "True" },
+                { id: "false", text: "False" },
+              ];
+        if (options.length !== 2) {
+          errors.push({
+            path: `${prefix}.options`,
+            message: "true_false questions must have exactly 2 options (true and false).",
+          });
+        }
+      } else {
+        if (!q.options || q.options.length < (type === "MULTIPLE_SELECTION" ? 3 : 2)) {
+          errors.push({
+            path: `${prefix}.options`,
+            message:
+              type === "MULTIPLE_SELECTION"
+                ? "multiple_selection questions require at least 3 options."
+                : "multiple_choice questions require at least 2 options.",
+          });
+          return;
+        }
+        if (q.options.length > 8) {
+          errors.push({ path: `${prefix}.options`, message: "At most 8 options allowed." });
+          return;
+        }
+        options = q.options;
+      }
+
+      // Ensure unique option IDs
+      const optIds = new Set<string>();
+      for (const opt of options) {
+        if (optIds.has(opt.id)) {
+          errors.push({
+            path: `${prefix}.options`,
+            message: `Duplicate option id "${opt.id}". Option IDs must be unique.`,
+          });
+        }
+        optIds.add(opt.id);
+      }
+
+      correctIds =
+        type === "TRUE_FALSE"
+          ? q.correctAnswers.map((c) => c.toLowerCase())
+          : [...new Set(q.correctAnswers)];
+
+      for (const cid of correctIds) {
+        if (!optIds.has(cid)) {
+          errors.push({
+            path: `${prefix}.correctAnswers`,
+            message: `Correct answer id "${cid}" does not match any option id (${[...optIds].join(", ")}).`,
+          });
+        }
+      }
+
+      if ((type === "MULTIPLE_CHOICE" || type === "TRUE_FALSE") && correctIds.length !== 1) {
+        errors.push({
+          path: `${prefix}.correctAnswers`,
+          message: `${q.type} must have exactly 1 correct answer.`,
         });
       }
-    }
 
-    if ((type === "MULTIPLE_CHOICE" || type === "TRUE_FALSE") && correctIds.length !== 1) {
-      errors.push({
-        path: `${prefix}.correctAnswers`,
-        message: `${q.type} must have exactly 1 correct answer.`,
-      });
-    }
-
-    if (type === "MULTIPLE_SELECTION" && correctIds.length >= options.length) {
-      errors.push({
-        path: `${prefix}.correctAnswers`,
-        message: "multiple_selection must include at least 1 incorrect distractor option.",
-      });
+      if (type === "MULTIPLE_SELECTION" && correctIds.length >= options.length) {
+        errors.push({
+          path: `${prefix}.correctAnswers`,
+          message: "multiple_selection must include at least 1 incorrect distractor option.",
+        });
+      }
     }
 
     const contentHash = computeFastHash(normalizePromptForHash(type, q.question));

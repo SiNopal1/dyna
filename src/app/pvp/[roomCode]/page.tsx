@@ -102,6 +102,7 @@ export default function PvpRoomPage() {
   const [participantId, setParticipantId] = useState<string | null>(null);
   const [room, setRoom] = useState<PvpRoomState | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [shortAnswerValues, setShortAnswerValues] = useState<Record<string, string>>({});
   const [secondsLeft, setSecondsLeft] = useState<number>(0);
   const [copied, setCopied] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -124,6 +125,7 @@ export default function PvpRoomPage() {
       if (json.currentIndex !== lastRoundIndexRef.current && json.status === "IN_PROGRESS") {
         lastRoundIndexRef.current = json.currentIndex;
         setSelectedIds([]);
+        setShortAnswerValues({});
       }
     },
     [normalizedCode],
@@ -320,10 +322,22 @@ export default function PvpRoomPage() {
     }
   }
 
+  function handleShortAnswerChange(blankId: string, value: string) {
+    if (!room?.question || myAnswer || room.status !== "IN_PROGRESS") return;
+    setShortAnswerValues((prev) => ({ ...prev, [blankId]: value }));
+  }
+
   async function handleSubmitAnswer() {
     if (submitting || myAnswer) return;
     setSubmitting(true);
-    await sendAction({ action: "answer", selectedOptionIds: selectedIds });
+    const payloadOptionIds =
+      room?.question?.type === "SHORT_ANSWER"
+        ? room.question.options.map((opt) => `${opt.id}:${(shortAnswerValues[opt.id] ?? "").trim()}`)
+        : selectedIds;
+    if (room?.question?.type === "SHORT_ANSWER") {
+      setSelectedIds(payloadOptionIds);
+    }
+    await sendAction({ action: "answer", selectedOptionIds: payloadOptionIds });
     setSubmitting(false);
   }
 
@@ -537,6 +551,8 @@ export default function PvpRoomPage() {
                       question={room.question}
                       selectedIds={selectedIds}
                       onToggleOption={handleToggleOption}
+                      shortAnswerValues={shortAnswerValues}
+                      onShortAnswerChange={handleShortAnswerChange}
                       onSubmit={handleSubmitAnswer}
                       submitting={submitting}
                       locked={room.status !== "IN_PROGRESS" || Boolean(myAnswer)}

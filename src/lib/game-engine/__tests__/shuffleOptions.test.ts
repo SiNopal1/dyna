@@ -71,4 +71,18 @@ describe("shuffleQuestionOptions", () => {
     const res = shuffleQuestionOptions(tf, "session-1:q-tf");
     expect(res.options).toEqual(tf.options);
   });
+
+  it("keeps SHORT_ANSWER blanks in canonical order", () => {
+    const sa = {
+      id: "q-sa",
+      type: "SHORT_ANSWER" as const,
+      options: [
+        { id: "x", text: "Value of $x$" },
+        { id: "y", text: "Value of $y$" },
+        { id: "z", text: "Value of $z$" },
+      ],
+    };
+    const res = shuffleQuestionOptions(sa, "session-99:q-sa");
+    expect(res.options).toEqual(sa.options);
+  });
 });

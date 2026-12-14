@@ -30,6 +30,10 @@ const ModeActionSchema = z.discriminatedUnion("action", [
     guestToken: z.string().trim().optional().nullable(),
   }),
   z.object({
+    action: z.literal("activate_catalyst"),
+    guestToken: z.string().trim().optional().nullable(),
+  }),
+  z.object({
     action: z.literal("finish_endless"),
     guestToken: z.string().trim().optional().nullable(),
   }),

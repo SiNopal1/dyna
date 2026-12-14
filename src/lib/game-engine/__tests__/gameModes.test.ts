@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  activateAlchemistCatalyst,
+  applyAlchemistAnswer,
   applyBossRaidAnswer,
   applyEndlessAnswer,
   applyGoldHeistChestEffect,
@@ -10,6 +12,7 @@ import {
   computeHighStakesDelta,
   getShipVisualCondition,
   getTycoonAssetCost,
+  initAlchemistState,
   initBossRaidState,
   initEndlessState,
   initKnowledgeTycoonState,
@@ -589,5 +592,89 @@ describe("Endless Mode", () => {
     expect(state.questionsAnswered).toBe(2);
     expect(state.cycle).toBe(2);
     expect(state.outcome).toBe("PLAYING");
+  });
+});
+
+describe("Alchemist Mode", () => {
+  it("classifies all 5 potion tiers, builds mythic chains, and resolves Catalyst & outcome", () => {
+    let state = initAlchemistState(5);
+    expect(state.targetGold).toBe(800);
+    expect(state.rank).toBe("APPRENTICE");
+
+    // 1. MYTHIC (exact): base 220 + exactBonus 110 = 330g, +3 essence, chain = 1
+    state = applyAlchemistAnswer(
+      state,
+      { isCorrect: true, isPartial: false, correctnessRatio: 1, difficulty: "EASY" },
+      false,
+    );
+    expect(state.lastBrew?.tier).toBe("MYTHIC");
+    expect(state.lastBrew?.goldEarned).toBe(330);
+    expect(state.lastBrew?.exactBonusGold).toBe(110);
+    expect(state.essence).toBe(3);
+    expect(state.mythicChain).toBe(1);
+
+    // Activate Catalyst (-3 essence -> 0) and brew a second MYTHIC on MEDIUM
+    const cat = activateAlchemistCatalyst(state);
+    expect(cat.ok).toBe(true);
+    if (!cat.ok) return;
+    state = cat.state;
+    expect(state.catalystActive).toBe(true);
+    expect(state.essence).toBe(0);
+
+    // chain=2 -> +15% (1.15), MEDIUM (1.2) -> base round(220*1.2*1.15)=304, bonus round(110*1.2*1.15)=152 -> 456 * 2 (Catalyst) = 912g
+    state = applyAlchemistAnswer(
+      state,
+      { isCorrect: true, isPartial: false, correctnessRatio: 1, difficulty: "MEDIUM" },
+      false,
+    );
+    expect(state.lastBrew?.tier).toBe("MYTHIC");
+    expect(state.lastBrew?.catalystUsed).toBe(true);
+    expect(state.lastBrew?.goldEarned).toBe(912);
+    expect(state.catalystActive).toBe(false);
+    expect(state.mythicChain).toBe(2);
+    expect(state.bestMythicChain).toBe(2);
+
+    // 3. EPIC (ratio 0.85) -> resets mythicChain to 0
+    state = applyAlchemistAnswer(
+      state,
+      { isCorrect: false, isPartial: true, correctnessRatio: 0.85, difficulty: "EASY" },
+      false,
+    );
+    expect(state.lastBrew?.tier).toBe("EPIC");
+    expect(state.mythicChain).toBe(0);
+
+    // 4. RARE (ratio 0.6) & COMMON (ratio 0.3)
+    state = applyAlchemistAnswer(
+      state,
+      { isCorrect: false, isPartial: true, correctnessRatio: 0.6, difficulty: "EASY" },
+      false,
+    );
+    expect(state.lastBrew?.tier).toBe("RARE");
+
+    // 5. FIZZLED on final question -> still WON because gold >= targetGold (800)
+    state = applyAlchemistAnswer(
+      state,
+      { isCorrect: false, isPartial: false, correctnessRatio: 0, difficulty: "EASY" },
+      true,
+    );
+    expect(state.lastBrew?.tier).toBe("FIZZLED");
+    expect(state.outcome).toBe("WON");
+    expect(state.rank).toBe("PHILOSOPHER");
+  });
+
+  it("ends in LOST when final gold is below targetGold and salvages +30g if Catalyst fizzles", () => {
+    let state = initAlchemistState(3); // targetGold = 500
+    state = { ...state, essence: 3 };
+    const cat = activateAlchemistCatalyst(state);
+    expect(cat.ok).toBe(true);
+    if (!cat.ok) return;
+    state = applyAlchemistAnswer(
+      cat.state,
+      { isCorrect: false, isPartial: false, correctnessRatio: 0, difficulty: "EASY" },
+      true,
+    );
+    expect(state.lastBrew?.tier).toBe("FIZZLED");
+    expect(state.gold).toBe(30);
+    expect(state.outcome).toBe("LOST");
   });
 });

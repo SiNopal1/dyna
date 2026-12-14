@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Pagination } from "@/components/ui/Pagination";
 import { LatexText } from "@/components/ui/LatexText";
+import { parseBlankKeyValue } from "@/lib/game-engine/scoring";
 
 interface BankDetail {
   id: string;
@@ -32,7 +33,7 @@ interface BankDetail {
 
 interface QuestionRow {
   id: string;
-  type: "MULTIPLE_CHOICE" | "MULTIPLE_SELECTION" | "TRUE_FALSE";
+  type: "MULTIPLE_CHOICE" | "MULTIPLE_SELECTION" | "TRUE_FALSE" | "SHORT_ANSWER";
   prompt: string;
   options: Array<{ id: string; text: string }>;
   correctOptionIds: string[];
@@ -419,22 +420,38 @@ function BankDetailContent() {
                         <LatexText text={q.prompt} />
                       </p>
                       <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                        {q.options.map((opt) => {
-                          const isCorrect = q.correctOptionIds.includes(opt.id);
-                          return (
-                            <div
-                              key={opt.id}
-                              className={`rounded-lg border px-3 py-2 text-xs ${
-                                isCorrect
-                                  ? "border-[#bbf7d0] bg-[#ecfdf3] font-semibold text-[#14532d] dark:border-[#166534] dark:bg-[#0f291c] dark:text-[#bbf7d0]"
-                                  : "border-line bg-subtle/50 text-ink-secondary"
-                              }`}
-                            >
-                              <span className="font-mono font-bold uppercase">{opt.id}.</span>{" "}
-                              <LatexText text={opt.text} inline />
-                            </div>
-                          );
-                        })}
+                        {q.type === "SHORT_ANSWER"
+                          ? q.options.map((opt, bIdx) => {
+                              const targetEntry = q.correctOptionIds
+                                .map(parseBlankKeyValue)
+                                .find((p) => p?.id === opt.id);
+                              return (
+                                <div
+                                  key={opt.id}
+                                  className="rounded-lg border border-[#bbf7d0] bg-[#ecfdf3] px-3 py-2 text-xs font-semibold text-[#14532d] dark:border-[#166534] dark:bg-[#0f291c] dark:text-[#bbf7d0]"
+                                >
+                                  <span className="font-mono font-bold">#{bIdx + 1}</span>{" "}
+                                  <LatexText text={opt.text} inline /> ={" "}
+                                  <span className="font-mono">{targetEntry?.rawValue ?? "?"}</span>
+                                </div>
+                              );
+                            })
+                          : q.options.map((opt) => {
+                              const isCorrect = q.correctOptionIds.includes(opt.id);
+                              return (
+                                <div
+                                  key={opt.id}
+                                  className={`rounded-lg border px-3 py-2 text-xs ${
+                                    isCorrect
+                                      ? "border-[#bbf7d0] bg-[#ecfdf3] font-semibold text-[#14532d] dark:border-[#166534] dark:bg-[#0f291c] dark:text-[#bbf7d0]"
+                                      : "border-line bg-subtle/50 text-ink-secondary"
+                                  }`}
+                                >
+                                  <span className="font-mono font-bold uppercase">{opt.id}.</span>{" "}
+                                  <LatexText text={opt.text} inline />
+                                </div>
+                              );
+                            })}
                       </div>
                       <p className="mt-3 text-xs leading-relaxed text-ink-secondary">
                         <span className="font-semibold text-ink">Explanation:</span>{" "}

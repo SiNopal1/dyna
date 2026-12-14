@@ -5,7 +5,8 @@ export type SinglePlayerModeKey =
   | "ENDLESS"
   | "BOSS_RAID"
   | "SAVE_THE_SHIP"
-  | "KNOWLEDGE_TYCOON";
+  | "KNOWLEDGE_TYCOON"
+  | "ALCHEMIST";
 
 export type PvpModeKey = "CLASSIC" | "GOLD_HEIST" | "HIGH_STAKES";
 
@@ -60,6 +61,14 @@ export const SINGLE_PLAYER_MODES: ReadonlyArray<GameModeMeta<SinglePlayerModeKey
     description:
       "Invest Dyna Coins into 6 synergistic assets, react to live market cycles, complete contracts, make boardroom deals, and out-value your Rival AI to IPO.",
     badge: "Economy",
+  },
+  {
+    key: "ALCHEMIST",
+    name: "Alchemist",
+    tagline: "Brew potions by precision — exact hits earn Mythic bonus",
+    description:
+      "Every question is a potion recipe. Closer answers brew rarer potions (Common -> Rare -> Epic) for more Gold, while exact answers brew a Mythic Elixir with a huge bonus!",
+    badge: "Potion Lab",
   },
 ];
 
@@ -265,6 +274,36 @@ export interface HighStakesRoundOutcome {
   delta: number;
   newScore: number;
   status: "WON" | "LOST" | "PUSH";
+}
+
+export type PotionTier = "MYTHIC" | "EPIC" | "RARE" | "COMMON" | "FIZZLED";
+
+export type AlchemistRank = "APPRENTICE" | "HERBALIST" | "ADEPT" | "MASTER" | "PHILOSOPHER";
+
+export type AlchemistActionPayload = { action: "activate_catalyst" };
+
+export interface AlchemistState {
+  gold: number;
+  targetGold: number;
+  essence: number;
+  catalystActive: boolean;
+  mythicChain: number;
+  bestMythicChain: number;
+  potionsBrewed: number;
+  totalQuestions: number;
+  rank: AlchemistRank;
+  tiers: Record<PotionTier, number>;
+  lastBrew: {
+    tier: PotionTier;
+    potionName: string;
+    accuracyPct: number;
+    goldEarned: number;
+    exactBonusGold: number;
+    essenceGained: number;
+    catalystUsed: boolean;
+    message: string;
+  } | null;
+  outcome: ModeOutcome;
 }
 
 export interface HighStakesState {

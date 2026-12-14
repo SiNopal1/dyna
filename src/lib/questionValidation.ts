@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { parseBlankKeyValue, parseNumericAnswer } from "@/lib/game-engine/scoring";
 
 export const QuestionPayloadSchema = z.object({
-  type: z.enum(["MULTIPLE_CHOICE", "MULTIPLE_SELECTION", "TRUE_FALSE"]),
+  type: z.enum(["MULTIPLE_CHOICE", "MULTIPLE_SELECTION", "TRUE_FALSE", "SHORT_ANSWER"]),
   prompt: z.string().trim().min(3, "Question prompt must be at least 3 characters").max(2000),
   options: z
     .array(
@@ -10,7 +11,7 @@ export const QuestionPayloadSchema = z.object({
         text: z.string().trim().min(1, "Option text cannot be empty").max(500),
       }),
     )
-    .min(2)
+    .min(1)
     .max(8),
   correctOptionIds: z.array(z.string().trim().min(1)).min(1),
   explanation: z.string().trim().min(5, "Explanation must be at least 5 characters").max(3000),
@@ -20,8 +21,42 @@ export const QuestionPayloadSchema = z.object({
 export function validateQuestionDomain(data: z.infer<typeof QuestionPayloadSchema>): string | null {
   const optIds = new Set(data.options.map((o) => o.id));
   if (optIds.size !== data.options.length) return "Option IDs must be unique.";
+
+  if (data.type === "SHORT_ANSWER") {
+    if (data.options.length < 1 || data.options.length > 6) {
+      return "Short Answer questions require between 1 and 6 numeric blanks.";
+    }
+    if (data.correctOptionIds.length !== data.options.length) {
+      return "Short Answer questions must provide one target number per blank.";
+    }
+    const seenBlankIds = new Set<string>();
+    for (const entry of data.correctOptionIds) {
+      const parsed = parseBlankKeyValue(entry);
+      if (!parsed) {
+        return "Short Answer targets must use '<blankId>:<number>' format.";
+      }
+      if (!optIds.has(parsed.id)) {
+        return `Short Answer target references unknown blank "${parsed.id}".`;
+      }
+      if (seenBlankIds.has(parsed.id)) {
+        return `Duplicate target for blank "${parsed.id}".`;
+      }
+      if (parseNumericAnswer(parsed.rawValue) === null) {
+        return `Target value for blank "${parsed.id}" must be a valid finite number.`;
+      }
+      seenBlankIds.add(parsed.id);
+    }
+    return null;
+  }
+
+  if (data.options.length < 2) {
+    return `${data.type} requires at least 2 options.`;
+  }
   for (const cid of data.correctOptionIds) {
     if (!optIds.has(cid)) return "Correct answer references an unknown option.";
+  }
+  if (data.type === "TRUE_FALSE" && data.options.length !== 2) {
+    return "TRUE_FALSE must have exactly 2 options.";
   }
   if (
     (data.type === "MULTIPLE_CHOICE" || data.type === "TRUE_FALSE") &&
