@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
+import "katex/dist/katex.min.css";
 import { Navbar, type NavUser } from "@/components/ui/Navbar";
 import { createClient } from "@/lib/supabase/server";
 

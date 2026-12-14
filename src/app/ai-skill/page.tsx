@@ -12,14 +12,14 @@ const SAMPLE_SCHEMA_JSON = `{
   "questions": [
     {
       "type": "multiple_choice",
-      "question": "Which algorithm minimizes average waiting time for known burst times?",
+      "question": "Given $f(x) = x^2 e^x$, what is $f'(x)$?",
       "options": [
-        { "id": "a", "text": "FCFS" },
-        { "id": "b", "text": "Shortest Job First (SJF)" },
-        { "id": "c", "text": "Round Robin" }
+        { "id": "a", "text": "$2xe^x$" },
+        { "id": "b", "text": "$e^x(x^2 + 2x)$" },
+        { "id": "c", "text": "$x^2 e^{x-1}$" }
       ],
       "correctAnswers": ["b"],
-      "explanation": "SJF executes shorter jobs first, minimizing cumulative wait time.",
+      "explanation": "Applying the product rule gives $f'(x) = 2xe^x + x^2e^x = e^x(x^2 + 2x)$.",
       "difficulty": "medium"
     }
   ]
@@ -141,7 +141,19 @@ export default function AiSkillPage() {
           <code className="rounded bg-subtle px-1.5 py-0.5 font-mono text-xs text-ink">
             explanation
           </code>
-          .
+          . Math and scientific formulas are supported via LaTeX wrapped in{" "}
+          <code className="rounded bg-subtle px-1.5 py-0.5 font-mono text-xs text-ink">
+            $...$
+          </code>{" "}
+          (or{" "}
+          <code className="rounded bg-subtle px-1.5 py-0.5 font-mono text-xs text-ink">
+            $$...$$
+          </code>{" "}
+          for display equations), with backslashes double-escaped (
+          <code className="rounded bg-subtle px-1.5 py-0.5 font-mono text-xs text-ink">
+            \\
+          </code>
+          ) in JSON.
         </p>
         <pre className="mt-4 overflow-x-auto rounded-lg border border-line-strong bg-[#14171a] p-4 font-mono text-xs leading-relaxed text-[#f3f1eb]">
           <code>{SAMPLE_SCHEMA_JSON}</code>

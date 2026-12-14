@@ -29,6 +29,7 @@ import { SinglePlayerModeHud } from "@/components/gameplay/SinglePlayerModeHud";
 import { SuperpowerBar } from "@/components/gameplay/SuperpowerBar";
 import { Badge, Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { LatexText } from "@/components/ui/LatexText";
 
 interface FeedbackPayload {
   isCorrect: boolean;
@@ -581,7 +582,7 @@ export default function SinglePlayerSessionPage() {
               )}
             </div>
             <p className="mt-1 break-words text-xs leading-relaxed text-ink-secondary sm:text-sm">
-              {feedback.explanation}
+              <LatexText text={feedback.explanation} />
             </p>
           </div>
         </div>

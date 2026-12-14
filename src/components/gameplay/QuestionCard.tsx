@@ -3,6 +3,7 @@
 import { CheckCircle2, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { LatexText } from "@/components/ui/LatexText";
 
 export interface SanitizedQuestion {
   id: string;
@@ -72,7 +73,7 @@ export function QuestionCard({
             : "mt-4 font-display text-xl font-semibold leading-snug text-ink sm:text-2xl [overflow-wrap:anywhere]"
         }
       >
-        {question.prompt}
+        <LatexText text={question.prompt} />
       </h2>
 
       <div
@@ -130,7 +131,9 @@ export function QuestionCard({
                 >
                   {idx + 1}
                 </span>
-                <span className="min-w-0 leading-snug [overflow-wrap:anywhere]">{opt.text}</span>
+                <span className="min-w-0 leading-snug [overflow-wrap:anywhere]">
+                  <LatexText text={opt.text} inline />
+                </span>
               </div>
 
               {isRevealed && isCorrectOpt && (

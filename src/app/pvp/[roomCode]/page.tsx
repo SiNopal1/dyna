@@ -27,6 +27,7 @@ import { QuestionCard, type SanitizedQuestion } from "@/components/gameplay/Ques
 import { SuperpowerBar } from "@/components/gameplay/SuperpowerBar";
 import { Badge, Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { LatexText } from "@/components/ui/LatexText";
 
 interface PvpParticipant {
   id: string;
@@ -569,7 +570,7 @@ export default function PvpRoomPage() {
                               )}
                             </div>
                             <p className="mt-1 break-words text-xs leading-relaxed text-ink-secondary sm:text-sm">
-                              {room.reveal.explanation}
+                              <LatexText text={room.reveal.explanation} />
                             </p>
                             <PvpRoundModeSummary
                               gameMode={gameMode}
@@ -785,14 +786,16 @@ export default function PvpRoomPage() {
                         ) : (
                           <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#b91c1c] dark:text-[#fca5a5]" />
                         )}
-                        <span className="font-semibold text-ink">{r.prompt}</span>
+                        <span className="font-semibold text-ink">
+                          <LatexText text={r.prompt} />
+                        </span>
                       </div>
                       <span className="shrink-0 rounded-md border border-line bg-surface px-2 py-0.5 font-mono text-xs font-semibold text-ink-secondary tabular-nums">
                         +{r.pointsAwarded} pts
                       </span>
                     </div>
                     <p className="mt-2 pl-6.5 text-xs leading-relaxed text-ink-secondary">
-                      {r.explanation}
+                      <LatexText text={r.explanation} />
                     </p>
                   </div>
                 ))}

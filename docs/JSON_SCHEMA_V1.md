@@ -27,5 +27,8 @@ Defined and validated in `src/lib/game-engine/questionImportSchema.ts`.
 | `keywords` | `string[]` | Yes | 1–10 tags; normalized to lowercase hyphenated slugs. |
 | `difficulty` | `"easy" \| "medium" \| "hard"` | No | Optional difficulty multiplier selector. |
 
+## LaTeX Notation
+`question`, `options[].text`, and `explanation` support KaTeX LaTeX expressions delimited by `$...$` (inline math) or `$$...$$` (display math in `question` and `explanation`). In JSON strings, escape backslashes as `\\` (e.g. `"$\\frac{1}{2}$"`), and escape literal dollar signs as `\\$`.
+
 ## Duplicate Detection
 Each question is fingerprinted via `normalizePromptForHash(type, question)` and checked both within the uploaded JSON file and against existing questions in the target bank. Users can inspect duplicates in the Import Preview and choose whether to skip or include them.
